@@ -2,7 +2,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 # Caminho do seu banco local (ajuste se usar outro)
-SQLALCHEMY_DATABASE_URL = "sqlite:///./dev.db"
+SQLALCHEMY_DATABASE_URL = "sqlite:////media/dico/projetos1/dev_projects/dilspay_system/dev.db"
 
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL,

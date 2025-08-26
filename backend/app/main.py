@@ -5,14 +5,31 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from fastapi import FastAPI
+from app.database.session import engine
+from app.database.base_class import Base
+from app.models.pix_invoice import PixInvoice
+from fastapi.staticfiles import StaticFiles
+from app.api.v1.routes.extrato import router as extrato_router
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 # -----------------------------------------------------------------------------
-# App
 # -----------------------------------------------------------------------------
 app = FastAPI(title="DilsPay", version="0.1.0")
 
+
+
+
+# Dev bootstrap: cria tabela pix_invoices se não existir
+@app.on_event("startup")
+def _bootstrap_db_pix():
+    try:
+        Base.metadata.create_all(bind=engine, tables=[PixInvoice.__table__])
+    except Exception as e:
+        # só loga; não quebra startup
+        print(f"[bootstrap pix] aviso: {e}")
+# Extrato
+app.include_router(extrato_router, prefix='/api/v1')
 # -----------------------------------------------------------------------------
 # Frontend static (serve ./frontend pelo próprio backend)
 # -----------------------------------------------------------------------------
@@ -110,3 +127,17 @@ async def serve_front_file(path: str):
 
     from fastapi import HTTPException
     raise HTTPException(status_code=404, detail="Not Found")
+
+
+@app.middleware("http")
+async def _headers_passthrough(request, call_next):
+    # não filtra nem reescreve headers; apenas repassa
+    response = await call_next(request)
+    return response
+# --- Static + index route ---
+app.mount("/static", StaticFiles(directory=str(FRONT_DIR)), name="static")
+
+@app.get("/")
+def _index():
+    index = FRONT_DIR / "extrato.html"
+    return FileResponse(index) if index.exists() else FileResponse(FRONT_DIR / "index.html")

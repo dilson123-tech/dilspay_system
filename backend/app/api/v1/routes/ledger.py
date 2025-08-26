@@ -104,7 +104,7 @@ def get_ledger(
 
     # filtro por tipo (se veio)
     if tipo:
-        q = q.filter(tipo == TIPO_COL)
+        q = q.filter(func.upper(TIPO_COL) == func.upper(tipo))
 
     # datas (precisa calcular antes de usar nos filtros)
     ds, de = _parse_dt(start, False), _parse_dt(end, True)
@@ -125,10 +125,10 @@ def get_ledger(
     total_count = db.query(func.count()).select_from(subq).scalar() or 0
     tot_credito, tot_debito = db.query(
         func.coalesce(
-            func.sum(case((subq.c.tipo == "CREDITO", subq.c.valor), else_=0.0)), 0.0
+            func.sum(case((func.upper(subq.c.tipo) == "CREDITO", subq.c.valor), else_=0.0)), 0.0
         ),
         func.coalesce(
-            func.sum(case((subq.c.tipo == "DEBITO", subq.c.valor), else_=0.0)), 0.0
+            func.sum(case((func.upper(subq.c.tipo) == "DEBITO", subq.c.valor), else_=0.0)), 0.0
         ),
     ).one()
 

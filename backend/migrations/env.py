@@ -1,7 +1,11 @@
+import sys, os
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[1]))
 from logging.config import fileConfig
 import os, sys
 from sqlalchemy import engine_from_config, pool
 from alembic import context
+from app.db.base import Base
 
 # --- Ajuste de path: adiciona a pasta 'backend' (um nível acima de migrations) no sys.path ---
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))

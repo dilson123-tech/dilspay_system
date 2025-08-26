@@ -19,7 +19,7 @@ def list_wallets(db: Session = Depends(get_db)):
             "id": r.id,
             "user_id": r.user_id,
             "saldo": float(r.saldo_atual or 0),
-            "criado_em": r.criado_em.isoformat() if r.criado_em else None,
+            "criado_em": (r.criado_em.isoformat() if hasattr(r.criado_em, 'isoformat') else (str(r.criado_em) if r.criado_em is not None else None)),
         }
         for r in rows
     ]

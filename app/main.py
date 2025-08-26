@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from app.db.session import engine
+from app.database.session import engine
 from app.models import pix_invoice, wallet, transaction  # importa modelos pra criar tabelas
 
 # Rotas
@@ -22,7 +22,6 @@ app.include_router(psp_pix.router, prefix="/api/v1", tags=["webhooks"])
 def root():
     return {"status": "Dils Pay API Online"}
 
-
 # --- Extrato: import (tolerante a estrutura) ---
 try:
     from app.routes.extrato_routes import router as extrato_router
@@ -32,7 +31,6 @@ except Exception:
     except Exception as e:
         extrato_router = None
         import warnings; warnings.warn(f"NÃO FOI POSSÍVEL IMPORTAR extrato_router: {e}")
-
 
 if 'extrato_router' in globals() and extrato_router is not None:
     app.include_router(extrato_router, prefix="/api/v1", tags=["Extrato"])

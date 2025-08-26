@@ -1,4 +1,5 @@
 from datetime import datetime
+import traceback
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
@@ -85,6 +86,9 @@ def listar_extrato(
     db=Depends(get_db),
 ):
 
+    # DEBUG: carimbo de execução
+    if response is not None:
+        response.headers['X-Debug-Hit'] = 'extrato'
     # Parse datas e pega coluna de data do modelo
     dt_ini = _parse_date("data_inicial", data_inicial)
     dt_fim = _parse_date("data_final", data_final)
@@ -115,6 +119,7 @@ def listar_extrato(
 
     # Total de itens
     total = q.count()
+    total_pages = (total + page_size - 1) // page_size
 
     # Paginação
     rows = q.offset((page - 1) * page_size).limit(page_size).all()
@@ -132,14 +137,19 @@ def listar_extrato(
         elif k == "DEBITO":
             debito += v
     saldo_periodo = credito - debito
-
-    # Headers de totais/paginação (se houver Response)
+    # Headers de totais/paginação (normalizado)
     if response is not None:
         response.headers["X-Total-Count"] = str(total)
-        response.headers["X-Total-Credito"] = str(credito)
-        response.headers["X-Total-Debito"] = str(debito)
-        response.headers["X-Total-Saldo-Periodo"] = str(saldo_periodo)
+        response.headers["X-Total-Pages"] = str(total_pages)
+        response.headers["X-Page"] = str(page)
+        response.headers["X-Page-Size"] = str(page_size)
+        response.headers["X-Total-Credito"] = f"{float(credito or 0):.2f}"
+        response.headers["X-Total-Debito"] = f"{float(debito or 0):.2f}"
+        response.headers["X-Total-Saldo-Periodo"] = f"{float(saldo_periodo or 0):.2f}"
 
+
+
+    # Export CSV?
     # Export CSV?
     if export_csv:
         import csv
@@ -151,35 +161,54 @@ def listar_extrato(
         for t in rows:
             dt = getattr(t, data_field_name, None)
             data_fmt = dt.strftime("%Y-%m-%d %H:%M:%S") if dt else ""
-            w.writerow(
-                [
-                    getattr(t, "id", None),
-                    data_fmt,
-                    getattr(t, fname_tipo, None),
-                    float(getattr(t, fname_valor, 0) or 0),
-                    getattr(t, fname_desc, ""),
-                ]
-            )
+            w.writerow([
+                getattr(t, "id", None),
+                data_fmt,
+                getattr(t, fname_tipo, None),
+                float(getattr(t, fname_valor, 0) or 0),
+                getattr(t, fname_desc, ""),
+            ])
         out.seek(0)
-        from fastapi.responses import StreamingResponse
-
-        return StreamingResponse(
+        from fastapi.responses import JSONResponse, StreamingResponse
+        CSV_RESP = StreamingResponse(
             out,
             media_type="text/csv",
             headers={"Content-Disposition": "attachment; filename=extrato.csv"},
         )
-
+        CSV_RESP.headers["X-Debug-Extrato"] = "extrato.py"
+        return CSV_RESP
     # JSON
     resp = []
     for t in rows:
         dt = getattr(t, data_field_name, None)
-        resp.append(
-            {
-                "id": getattr(t, "id", None),
-                "data": dt.isoformat() if dt else None,
-                "tipo": getattr(t, fname_tipo, None),
-                "valor": float(getattr(t, fname_valor, 0) or 0),
-                "descricao": getattr(t, fname_desc, None),
-            }
-        )
-    return resp
+        resp.append({
+            "id": getattr(t, "id", None),
+            "data": dt.isoformat() if dt else None,
+            "tipo": getattr(t, fname_tipo, None),
+            "valor": float(getattr(t, fname_valor, 0) or 0),
+            "descricao": getattr(t, fname_desc, None),
+        })
+
+    # monta headers de paginação e totais
+    hdrs = {
+        "X-Total-Count": str(total),
+        "X-Total-Pages": str((total + page_size - 1) // page_size),
+        "X-Page": str(page),
+        "X-Page-Size": str(page_size),
+        "X-Total-Credito": f"{float(credito or 0):.2f}",
+        "X-Total-Debito": f"{float(debito or 0):.2f}",
+        "X-Total-Saldo-Periodo": f"{float((credito or 0) - (debito or 0)):.2f}",
+        "X-Debug-Extrato": "extrato.py",
+    }
+
+    # duplica no Response injetado (se existir)
+    if response is not None:
+        for k, v in hdrs.items():
+            response.headers[k] = v
+
+    # resposta final com headers
+    j = JSONResponse(content=resp)
+    for k, v in hdrs.items():
+        j.headers[k] = v
+    return j
+

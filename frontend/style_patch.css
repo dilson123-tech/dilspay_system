@@ -1,0 +1,18 @@
+body {
+  font-family: system-ui, Arial, sans-serif;
+  margin: 0;
+  background: #d8f8e1; /* verdinho mais forte */
+}
+.container {
+  border: 1px solid #cde7d6;
+  max-width: 760px;
+  margin: 64px auto;
+  background: #ffffffee;
+  padding: 24px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+/* crédito/débito e alinhamento do valor */
+.row-credito td { color: #0a8f3c; font-weight: 600; }
+.row-debito  td { color: #c62828; font-weight: 600; }
+td:nth-child(4) { text-align: right; }
