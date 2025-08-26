@@ -1,15 +1,19 @@
-import hmac, hashlib, json
-from fastapi import APIRouter, Header, HTTPException, Depends, status, Request
-from sqlalchemy.orm import Session
+import hashlib
+import hmac
+import json
 from decimal import Decimal
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.db.session import get_db
 from app.models.pix_invoice import PixInvoice
-from app.models.wallet import Wallet
 from app.models.transaction import Transaction
+from app.models.wallet import Wallet
 
 router = APIRouter()
+
 
 def verify_hmac(raw_body: bytes, signature: str | None) -> None:
     if not signature:
@@ -17,6 +21,7 @@ def verify_hmac(raw_body: bytes, signature: str | None) -> None:
     mac = hmac.new(settings.WEBHOOK_SECRET.encode(), raw_body, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(mac, signature):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid signature")
+
 
 @router.post("/webhooks/psp/pix", status_code=status.HTTP_204_NO_CONTENT)
 async def psp_pix_webhook(
@@ -51,18 +56,21 @@ async def psp_pix_webhook(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Wallet not found")
 
     ref = f"pix:{txid}"
-    exists_tx = db.query(Transaction).filter(
-        Transaction.wallet_id == w.id,
-        Transaction.referencia == ref
-    ).first()
+    exists_tx = (
+        db.query(Transaction)
+        .filter(Transaction.wallet_id == w.id, Transaction.referencia == ref)
+        .first()
+    )
     if exists_tx:
         inv.status = "CONFIRMED"
-        db.add(inv); db.commit()
+        db.add(inv)
+        db.commit()
         return
 
     w.saldo_atual = (w.saldo_atual or 0) + valor
     tx = Transaction(wallet_id=w.id, tipo="CREDITO", valor=valor, referencia=ref)
 
     inv.status = "CONFIRMED"
-    db.add_all([w, tx, inv]); db.commit()
+    db.add_all([w, tx, inv])
+    db.commit()
     return

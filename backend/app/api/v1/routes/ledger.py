@@ -304,3 +304,61 @@ def export_ledger_csv(ledger_id: int, db: Session = Depends(get_db)):
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename=ledger_{ledger_id}.csv"},
     )
+# ===== Export CSV com filtros =====
+@router.get("/ledger/{ledger_id}/export.csv")
+def export_ledger_csv_filtered(
+    ledger_id: int,
+    start: str | None = Query(None, description="YYYY-MM-DD"),
+    end: str | None = Query(None, description="YYYY-MM-DD"),
+    tipo: str | None = Query(None, description="CREDITO|DEBITO|TODOS"),
+    db: Session = Depends(get_db),
+):
+    import io, csv
+    from datetime import datetime, time
+    from fastapi.responses import StreamingResponse
+
+    # Base query (por carteira)
+    q = db.query(TM).filter(WALLET_COL == ledger_id)
+
+    # Filtro de datas (se vier em YYYY-MM-DD)
+    def _parse(d: str | None, end=False):
+        if not d: return None
+        try:
+            dt = datetime.fromisoformat(d)
+            if len(d) == 10:  # só data
+                return datetime.combine(dt.date(), time.max if end else time.min)
+            return dt
+        except Exception:
+            return None
+
+    dt_start = _parse(start, end=False)
+    dt_end = _parse(end, end=True)
+    if dt_start is not None:
+        q = q.filter(DATE_COL >= dt_start)
+    if dt_end is not None:
+        q = q.filter(DATE_COL <= dt_end)
+
+    # Filtro de tipo
+    TIPO_COL = getattr(TM, "tipo", getattr(TM, "kind", None))
+    if TIPO_COL is not None and (tipo or "").upper() in {"CREDITO", "DEBITO"}:
+        q = q.filter(TIPO_COL == (tipo or "").upper())
+
+    rows = q.order_by(DATE_COL.desc()).all()
+
+    # Gera CSV
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["ID", "Data", "Descrição", "Tipo", "Valor"])
+    for r in rows:
+        data = getattr(r, "criado_em", getattr(r, "data", None))
+        desc = getattr(r, "referencia", getattr(r, "descricao", getattr(r, "memo", "")))
+        tipo_val = getattr(r, "tipo", getattr(r, "kind", ""))
+        valor = getattr(r, "valor", getattr(r, "amount", 0))
+        w.writerow([r.id, data, desc, tipo_val, valor])
+
+    buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=ledger_{ledger_id}_filtered.csv"}
+    )

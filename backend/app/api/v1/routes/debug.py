@@ -1,8 +1,12 @@
-import hmac, hashlib
+import hashlib
+import hmac
+
 from fastapi import APIRouter, Request
+
 from app.core.config import settings
 
 router = APIRouter()
+
 
 @router.post("/debug/hmac")
 async def debug_hmac(request: Request):

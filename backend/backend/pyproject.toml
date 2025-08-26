@@ -1,0 +1,25 @@
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.isort]
+profile = "black"
+line_length = 100
+combine_as_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E","F","I","UP","B","SIM"]
+ignore = [
+  "E501",  # linhas longas, Black já resolve
+  "B008",  # FastAPI usa Depends/Query nos parâmetros
+  "B904",  # raise sem from (não atrapalha no FastAPI)
+  "SIM105", # manter try/except/pass em init_db
+  "E402"   # imports fora do topo (padrão em FastAPI main.py)
+]
+fixable = ["ALL"]
+unfixable = []
+

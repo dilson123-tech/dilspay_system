@@ -1,0 +1,14 @@
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E","F","I","UP","B","SIM"]
+ignore = [
+  "E501",   # linhas longas: Black resolve
+  "B008",   # FastAPI: Depends/Query em params
+  "B904",   # raise sem from
+  "SIM105", # manter try/except/pass
+  "E402",   # imports fora do topo
+  "F841"    # variável atribuída mas não usada
+]

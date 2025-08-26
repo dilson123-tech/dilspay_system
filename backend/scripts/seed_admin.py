@@ -1,18 +1,24 @@
-import os, sys, sqlite3, pathlib
+import os
+import pathlib
+import sqlite3
+import sys
+
 from passlib.context import CryptContext
 
 PWD = pathlib.Path(__file__).resolve().parent
 BACKEND = PWD.parent
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./dev.db")
 
+
 def db_path(url: str) -> str:
     if not url.startswith("sqlite:///"):
         print(f"[ERRO] Só suportado sqlite:/// — DATABASE_URL={url}")
         sys.exit(1)
-    p = url[len("sqlite:///"):]
+    p = url[len("sqlite:///") :]
     if p.startswith("./"):
         p = str((BACKEND / p[2:]).resolve())
     return p
+
 
 def main():
     path = db_path(DATABASE_URL)
@@ -35,9 +41,9 @@ def main():
         sys.exit(1)
 
     # dados do admin
-    ADMIN_USER  = os.getenv("SEED_ADMIN_USER", "admin")
+    ADMIN_USER = os.getenv("SEED_ADMIN_USER", "admin")
     ADMIN_EMAIL = os.getenv("SEED_ADMIN_EMAIL", "admin@example.com")
-    ADMIN_PASS  = os.getenv("SEED_ADMIN_PASS", "123456")
+    ADMIN_PASS = os.getenv("SEED_ADMIN_PASS", "123456")
 
     pwd = CryptContext(schemes=["bcrypt"], deprecated="auto").hash(ADMIN_PASS)
 
@@ -65,6 +71,7 @@ def main():
 
     conn.close()
     print("[seed] OK.")
+
 
 if __name__ == "__main__":
     main()

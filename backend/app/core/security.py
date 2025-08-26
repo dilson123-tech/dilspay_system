@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timedelta, timezone
+UTC = timezone.utc
+
 import jwt  # PyJWT
 from passlib.context import CryptContext
 
@@ -19,15 +21,19 @@ REFRESH_TOKEN_EXPIRE_MINUTES = int(os.getenv("REFRESH_TOKEN_EXPIRE_MINUTES", "43
 # -------------------- Password hashing --------------------
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
+
 def verify_password(plain: str, hashed: str) -> bool:
     return pwd_context.verify(plain, hashed)
+
 
 def hash_password(plain: str) -> str:
     return pwd_context.hash(plain)
 
+
 # -------------------- JWT helpers --------------------
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
+
 
 def create_access_token(*, sub: str, extra: dict | None = None, minutes: int | None = None) -> str:
     """Gera Access Token (type=access). `minutes` sobrescreve o default se passado."""
@@ -43,6 +49,7 @@ def create_access_token(*, sub: str, extra: dict | None = None, minutes: int | N
         payload.update(extra)
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
+
 def create_refresh_token(*, sub: str, extra: dict | None = None, minutes: int | None = None) -> str:
     """Gera Refresh Token (type=refresh)."""
     now = _now()
@@ -56,6 +63,7 @@ def create_refresh_token(*, sub: str, extra: dict | None = None, minutes: int | 
     if extra:
         payload.update(extra)
     return jwt.encode(payload, REFRESH_SECRET_KEY, algorithm=ALGORITHM)
+
 
 def decode_token(token: str, *, expect: str = "access") -> dict:
     """Decodifica e valida tipo do token ('access' ou 'refresh')."""
