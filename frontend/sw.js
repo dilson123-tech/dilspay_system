@@ -1,52 +1,33 @@
-// Service Worker - cache básico (v15)
-const CACHE = "dilspay-v15";
-const PRECACHE = [
-  "/frontend/extrato.html",
-  // adicione aqui seus assets se quiser pré-cachear:
-  // "/frontend/style.css",
-  // "/frontend/extrato.js"
-];
-
-// Install: pré-cache (ignora faltantes) e ativa imediatamente
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => Promise.allSettled(PRECACHE.map((url) => cache.add(url))))
-      .then(() => self.skipWaiting())
-  );
+/* SW com logs pra depurar */
+self.addEventListener('install', e => {
+  console.log('[SW] install');
+  self.skipWaiting();
+});
+self.addEventListener('activate', e => {
+  console.log('[SW] activate');
+  e.waitUntil(self.clients.claim());
+});
+self.addEventListener('fetch', e => {
+  try {
+    const u = new URL(e.request.url);
+    if (u.origin === self.location.origin) console.log('[SW] fetch:', u.pathname);
+  } catch {}
+});
+self.addEventListener('message', e => {
+  console.log('[SW] mensagem recebida:', e.data);
+});
+self.addEventListener('message', e => {
+  console.log('[SW] mensagem recebida:', e.data);
+  e.source.postMessage("pong: " + e.data);
+});
+self.addEventListener('message', e => {
+  console.log('[SW] mensagem recebida:', e.data);
+  // responde de volta
+  e.source.postMessage("pong do SW");
 });
 
-// Activate: limpa caches antigos e toma controle
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('message', e => {
+  console.log('[SW] mensagem recebida:', e.data);
+  // responde para a página
+  e.source.postMessage("pong do SW");
 });
-
-// Fetch:
-// - API: network-first com fallback ao cache (e cache leve da resposta)
-// - Estático: cache-first com ignoreSearch (funciona com ?v=...)
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
-  const isAPI = req.url.includes("/api/v1/");
-  if (isAPI) {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const resClone = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, resClone)).catch(() => undefined);
-          return res;
-        })
-        .catch(() => caches.match(req, { ignoreSearch: true }))
-    );
-  } else {
-    event.respondWith(
-      caches.match(req, { ignoreSearch: true }).then((cached) => cached || fetch(req))
-    );
-  }
-});
-

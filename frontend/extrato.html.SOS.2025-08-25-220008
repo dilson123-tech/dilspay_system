@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+<script>(function(){try{var B="http://127.0.0.1:8000";localStorage.setItem("BASE_URL",B);var i=document.querySelector("#BASE_URL,#baseUrl");if(i)i.value=B;console.log("[boot_inline] BASE_URL:",B);}catch(e){console.warn("[boot_inline] fail",e);}})();</script>
+    <meta charset="UTF-8" >
+    <title>Extrato Financeiro — v1</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" >
+    <meta name="theme-color" content="#0ea5e9" >
+    <link rel="manifest" href="manifest.webmanifest" >
+  <link rel="stylesheet" href="./style.css?v=66">
+
+    <style>
+      .token-row {
+        grid-column: 1 / -1 !important;
+        width: 100%;
+        display: block;
+      }
+      #token {
+        width: 100% !important;
+        min-height: 96px;
+        resize: vertical;
+        box-sizing: border-box;
+      }
+      label[for="token"] {
+        display: block;
+        margin: 8px 0 4px;
+      }
+      .dev-only {
+        display: none !important;
+      }
+      [data-env="dev"] .dev-only {
+        display: block !important;
+      }
+    </style>
+
+    <script>
+      // Define APP_ENV = dev em localhost/127.0.0.1; caso contrário, prod
+      (function () {
+        const stored = localStorage.getItem("APP_ENV");
+        const def =
+          location.hostname === "localhost" || location.hostname === "127.0.0.1" ? "dev" : "prod";
+        const env = stored || def;
+        document.documentElement.setAttribute("data-env", env);
+        window.APP_ENV = env;
+      })();
+    </script>
+    <link rel="stylesheet" href="./style.css?v=66">
+  <link rel="icon" type="image/svg+xml" href="./static/favicon.svg">
+</head>
+<style id="ajuste-tela-azul">
+/* arruma token-row */
+.token-row{grid-column:auto !important;width:auto;display:grid;gap:8px;grid-template-columns:1fr 1fr}
+@media(max-width:768px){.token-row{grid-template-columns:1fr}}
+/* sidebar menor */
+aside,.sidebar{width:180px;min-width:160px;background:#0d1b2a}
+</style>
+<style id="layout-grid-v9">
+/* força grid quando marcado pelo boot */
+@media(min-width: 1100px){
+  .split-host{display:grid !important;grid-template-columns:1fr 1fr !important;gap:16px}
+}
+/* mata linhas/bordas verticais comuns */
+[class*=panel],[class*=box]{background-image:none !important}
+</style>
+<style id="layout-grid-v8">
+.split-host{display:grid;grid-template-columns:1fr;gap:16px;max-width:1100px;margin:0 auto}
+@media(min-width: 1100px){.split-host{grid-template-columns: 1fr 1fr}}
+.split-left,.split-right{align-self:start}
+/* botões de ação alinhados e sem 100% width */
+.split-right button{width:auto !important;min-width:160px;margin:6px 0}
+/* remove qualquer linha vertical teimosa */
+.split-host,[class*=panel],[class*=box]{background-image:none !important}
+</style>
+<style id="compact-fine-tune">
+/* ===== Fino Ajuste ===== */
+/* topo em grid 2 colunas em telas largas */
+@media (min-width: 980px){
+  .top-grid{display:grid;grid-template-columns: 1fr 1fr;gap:14px;align-items:start}
+}
+/* campos/botoes não ocupam 100% por padrão */
+.top-grid button{width:auto !important}
+/* minicard do saldo */
+.saldo-mini{align-self:start;max-width:260px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px}
+.saldo-mini h4{margin:0 0 6px 0;font-size:13px;opacity:.8;display:flex;gap:6px;align-items:center}
+.saldo-mini .valor{font-weight:700;font-size:18px}
+.saldo-mini small{opacity:.7}
+/* evita áreas gigantes */
+textarea{max-height:120px}
+</style>
+<style id="compact-layout-patch">
+/* === Compact Layout Patch === */
+html,body{overflow-x:hidden}
+body.compact{max-width:1200px;margin:0 auto !important;padding:0 12px !important}
+*{box-sizing:border-box}
+/* cards/painéis mais enxutos */
+body.compact .panel, body.compact .card, body.compact .box,
+body.compact [class*=panel], body.compact [class*=card]{border-radius:12px !important;padding:10px 12px !important}
+/* linhas de formulário viram grid responsivo */
+body.compact .row, body.compact .rows, body.compact .filters, body.compact .actions,
+body.compact .grid, body.compact [class*=grid]{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+/* botões: sem width:100% */
+body.compact button{width:auto !important;min-width:140px;padding:8px 12px;border-radius:10px}
+/* tabelas: scroll horizontal controlado */
+body.compact .table-wrap{overflow-x:auto}
+body.compact table{width:100%;font-size:14px}
+/* títulos menores */
+body.compact h1{font-size:20px}
+body.compact h2{font-size:18px}
+/* espaçamentos */
+body.compact .mb-lg{margin-bottom:14px}
+</style>
+
+  <body>
+  <div id="saldoCard" style="max-width:360px;margin:14px auto 6px auto;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);">
+<script>(function(){try{localStorage.setItem("BASE_URL","http://127.0.0.1:8000");localStorage.setItem("WALLET_ID","1");var t=setInterval(function(){var i=document.querySelector("#baseUrl,[name=base_url]");if(i){i.value="http://127.0.0.1:8000";clearInterval(t);}},120);}catch(e){console.warn(e);}})();</script>
+  <button id="btnGoWallets" style="margin:10px;padding:6px 12px;cursor:pointer">← Voltar às Carteiras</button>
+    <div class="container">
+      <div class="title">
+        <span class="pill">Extrato • v1</span>
+        <h1>SaaS-like, rápido e sem build</h1>
+        <button id="testConn" type="button">Testar conexão</button>
+      </div>
+
+      <!-- Banner (mensagens de sucesso/erro) -->
+      <div id="banner" class="banner" style="display: none"></div>
+
+      <div class="card" id="app">
+        <!-- Config -->
+        <div class="config">
+          <div>
+            <label for="BASE_URL">BASE_URL</label>
+            <input
+              id="BASE_URL"
+              type="text"
+              value="http://127.0.0.1:8000"
+              placeholder="http://127.0.0.1:8000"
+            >
+
+            <label for="token">Token (JWT) <small id="tokenTTL" class="muted ml6"></small></label>
+            <textarea
+              id="token"
+              rows="4"
+              autocomplete="off"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="Cole aqui seu JWT (ou clique Entrar/Token DEV)"
+            ></textarea>
+
+            <button
+              id="btnRefresh"
+              class="ghost"
+              type="button"
+              title="Gerar novo access via refresh"
+            >
+              Renovar token
+            </button>
+
+            <!-- Login -->
+            <div class="login-box">
+              <input
+                id="loginUser"
+                type="text"
+                placeholder="usuario ou email"
+                class="pad6 minw200"
+              >
+              <input id="loginPass" type="password" placeholder="senha" class="pad6 minw160" >
+              <button id="btnLogin" type="button">Entrar</button>
+              <button id="btnLogout" type="button" class="ghost">Sair</button>
+              <button id="btnLoginDev" class="dev-only" type="button" title="Só DEV">
+                Token DEV
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="ledgerSelect">Ledger</label>
+            <select id="ledgerSelect"></select>
+            <small class="block muted">ou digite:</small>
+            <input id="ledgerId" type="number" min="1" value="1" >
+          </div>
+
+          <div class="actions">
+            <button id="saveCfg" type="button">Salvar Config</button>
+            <button class="ghost" id="clearCfg" type="button" title="Limpar config">Limpar</button>
+            <button
+              class="ghost"
+              id="reloadLedgers"
+              type="button"
+              title="Recarregar lista de ledgers"
+            >
+              Atualizar lista
+            </button>
+          </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="controls">
+          <div class="row">
+            <div><label for="dataIni">Data inicial</label><input type="date" id="dataIni" ></div>
+            <div><label for="dataFim">Data final</label><input type="date" id="dataFim" ></div>
+
+            <div>
+              <label for="tipo">Tipo</label>
+              <select id="tipo">
+                <option value="">Todos</option>
+                <option value="CREDITO">Crédito</option>
+                <option value="DEBITO">Débito</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="pageSize">Itens por página</label>
+              <select id="pageSize">
+                <option>5</option>
+                <option selected>10</option>
+                <option>20</option>
+                <option>50</option>
+              </select>
+            </div>
+          </div>
+
+          </div>
+          <!-- /Filtros -->
+
+          <!-- Card do saldo -->
+          <div class="row my-3">
+          <div class="col-md-4">
+          <div class="card text-white bg-primary">
+          <div class="card-body">
+    </div>
+  </div>
+</div> 
+
+         <!-- Presets de data -->
+          <div class="chips" id="presetChips">
+            <button class="chip" id="presetHoje" type="button">Hoje</button>
+            <button class="chip" id="preset7" type="button">Últimos 7d</button>
+            <button class="chip" id="preset30" type="button">Últimos 30d</button>
+            <button class="chip ghost" id="presetMes" type="button">Este mês</button>
+          </div>
+
+          <div class="filter-actions">
+            <button id="aplicar" type="button">Aplicar filtros</button>
+            <div class="export-actions">
+              <button id="btnCsvPagina" type="button">Baixar CSV</button>
+              <button id="btnCsvTudo" type="button">Baixar CSV (Tudo)</button>
+            </div>
+          </div>
+
+          <button class="secondary" id="limpar" type="button">Limpar</button>
+          <div class="badges" id="statusBadges"></div>
+        </div>
+      </div>
+
+      <!-- Tabela -->
+      <div class="table-wrap">
+        <table id="tabela">
+          <thead>
+            <tr>
+              <th class="sortable" data-key="id">ID</th>
+              <th class="sortable" data-key="data">Data/Hora</th>
+              <th class="sortable" data-key="tipo">Tipo</th>
+              <th class="sortable right" data-key="valor">Valor (R$)</th>
+              <th class="sortable" data-key="descricao">Descrição</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      
+          
+          <button class="secondary" id="next" type="button" onclick="window.dilsPager && window.dilsPager.fetch && window.dilsPager.fetch('next'); return false;
+          <button id="baixarCSV" type="button">Baixar CSV</button>
+          <button id="baixarCSVAll" type="button" class="secondary">Baixar CSV (Tudo)</button>
+        </div>
+
+        <div class="totals">
+          <span class="badge ok" id="tCred">Crédito: R$ 0,00</span>
+          <span class="badge bad" id="tDeb">Débito: R$ 0,00</span>
+          <span class="badge saldo" id="tSaldo">Saldo: R$ 0,00</span>
+        </div>
+      </div>
+<script>window.LiveReload=function(){};window.__LIVE_RELOAD_OFF__=true;console.log("LiveReload bloqueado");</script>
+
+      <div class="hint">
+        Dica: se o backend não mandar <code>X-Total-*</code>, os totalizadores somam apenas a
+        <b>página atual</b>.
+      </div>
+    </div>
+    <!-- /card -->
+    <!-- /container -->
+
+    <!-- scripts -->
+    <script type="module">
+      /* normalizeRow ausente: no-op */ const _nr = (x)=>x;
+      window.normalizeRow = _nr;
+    </script>
+<script src="./boot_fix.js"></script>
+    <script src="./extrato.js?v=69" defer></script>
+<script src="./patch_api.js" defer></script>
+<script src="./testconn_fix.js" defer></script>
+    <script>
+      if (false && "serviceWorker" in navigator) {
+if ((location.origin.includes("127.0.0.1:8000") || location.origin.includes("localhost:8000"))) navigator.serviceWorker.register("/sw.js");
+      }
+    </script>
+<script>try{localStorage.setItem("BASE_URL","http://127.0.0.1:8000");}catch(e){}</script>
+<script>try{localStorage.setItem("BASE_URL","http://127.0.0.1:8000");localStorage.setItem("WALLET_ID","1");var i=document.querySelector("#baseUrl");if(i){i.value="http://127.0.0.1:8000";}}catch(e){console.warn(e)}</script>
+<script src="./export_fix.js?v=2" defer></script>
+<script src="./global_click_fix.js" defer></script><div id="pagerBar" style="display:flex;gap:8px;align-items:center;margin:8px 0;">
+  <button id="btnPrev" type="button" onclick="window.dilsPager && window.dilsPager.fetch && window.dilsPager.fetch('prev'); return false;">Anterior</button>
+  <span id="pageInfo" style="opacity:.85">Página 1</span>
+  <button id="btnNext" type="button" onclick="window.dilsPager && window.dilsPager.fetch && window.dilsPager.fetch('next'); return false;">Próxima</button>
+</div>
+
+  
+<table id="tbExtract" class="table table-striped" style="width:100%">
+  <thead>
+    <tr>
+      <th>ID</th><th>Data</th><th>Tipo</th><th>Descrição</th>
+      <th style="text-align:right">Valor</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+  <script>(function(){ try { var btn=document.getElementById("limpar"); if(!btn) return; btn.addEventListener("click", function(e){ e.stopImmediatePropagation(); e.preventDefault(); try { var keep=new Set(["TOKEN","BASE_URL","WALLET_ID","ITEMS_PER_PAGE","CONFIG"]); var toRemove=[]; for (var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(!keep.has(k) && (/^FILTER_/i.test(k) || /^EXTRATO_/i.test(k))) toRemove.push(k); } toRemove.forEach(function(k){ localStorage.removeItem(k); }); } catch(_){} try { var di=document.getElementById("dataInicio"); if(di) di.value=""; var df=document.getElementById("dataFim"); if(df) df.value=""; var tp=document.getElementById("tipo"); if(tp) tp.value=""; if (window.renderTable) renderTable([]); if (window.showBanner) showBanner("Limpo (token preservado)","ok"); } catch(_){} }, {capture:true}); } catch(_){} })();</script>
+</body>
+  <script>(function(){try{var Rm=Storage.prototype.removeItem;Storage.prototype.removeItem=function(k){if(String(k).toUpperCase()==="TOKEN"||String(k).toUpperCase()==="REFRESH_TOKEN"){console.log("[SAFE] bloqueado clear de "+k);return;}return Rm.call(this,k)}}catch(e){console.warn("[SAFE patch]",e)}})();</script>
+<script id="saldoCardUpdater">(async function(){  try{    const BASE = localStorage.getItem("BASE_URL") || "http://127.0.0.1:8000";    const h={}; const t=localStorage.getItem("TOKEN"); if(t) h["Authorization"]=`Bearer ${t}`;    // ledgerId: lê input ao lado de "ou digite:" ou usa 1    let ledgerId = 1;    try{ const lbl = Array.from(document.querySelectorAll("label")).find(l=>/ou\s*digite/i.test(l.textContent||""));         const inp = lbl && lbl.parentElement && lbl.parentElement.querySelector("input");         if(inp && inp.value) ledgerId = Number(inp.value)||1; }catch(e){}    // tenta endpoint de saldo    let valor = null;    try{ const r = await fetch(`${BASE}/api/v1/ledger/${ledgerId}/balance`, {headers:h});         if(r.ok){ const d=await r.json(); valor = Number(d?.saldo ?? d?.balance ?? d?.valor ?? 0); } }catch(e){}    // fallback: badge "Saldo R$ ..."    if(valor===null){      try{ const el = Array.from(document.querySelectorAll("*"))              .find(n=>/\bSaldo\s*R\$\s*[0-9\.\,]+/i.test((n.textContent||"").trim()));           if(el){ const m = el.textContent.match(/Saldo\s*R\$\s*([0-9\.\,]+)/i); if(m){             valor = Number(m[1].replace(/\./g,"").replace(",","."));           }} }catch(e){}    }    // render    const v = (Number.isFinite(valor)? valor: 0).toFixed(2);    const elV = document.getElementById("saldoValor"); if(elV) elV.textContent = `R$ ${v}`;    const elS = document.getElementById("saldoLedgerSmall"); if(elS) elS.textContent = `(ledger ${ledgerId})`;  }catch(e){ console.warn("[saldoCardUpdater]", e); }})();</script>
+<script id="activate-compact-layout">document.addEventListener("DOMContentLoaded",()=>document.body.classList.add("compact"));</script>
+  <script src="https://unpkg.com/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="./pix_dev_boot.js?v=9"></script>
+<script>(function(){try{if(typeof window.gerarPix!=="function"){var BASE=(localStorage.getItem("BASE_URL")||"http://127.0.0.1:8000"); window.gerarPix=async function(userId,valor){ try { var qs=new URLSearchParams({user_id:String(userId),valor:String(valor)}); var h={}; var t=localStorage.getItem("TOKEN"); if(t) h["Authorization"]="Bearer "+t; var r=await fetch(BASE+"/api/v1/pix/invoices?"+qs.toString(),{method:"POST",headers:h}); if(!r.ok){throw new Error("HTTP "+r.status)} var d=await r.json(); console.log("[Inline] PIX criado:",d); return d; } catch(e){ console.error("[Inline gerarPix]",e); alert("Falha ao gerar PIX (inline)"); }}; console.log("[Inline] gerarPix exposto");}}catch(e){console.warn(e)}})();</script>
+</html>
+<script>
+document.addEventListener("keydown", ev=>{
+  if(ev.key === "Escape"){ 
+    window.location.href="/wallets";
+  }
+});
+</script>
+<script id="dils-nav-wallets-v2">
+(function(){
+  function bind(){
+    const btn = document.getElementById('btnGoWallets');
+    if (btn && !btn.dataset.bound) {
+      btn.addEventListener('click', () => { location.href = '/wallets'; });
+      btn.style.cursor = 'pointer';
+      btn.dataset.bound = '1';
+      console.log('[nav] btnGoWallets bound');
+    }
+    if (!document.__escBackBound) {
+      addEventListener('keydown', (ev) => { if (ev.key === 'Escape') location.href = '/wallets'; });
+      document.__escBackBound = true;
+      console.log('[nav] ESC bound');
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bind);
+  } else {
+    bind();
+  }
+})();
+</script>
+<script id="dils-esc-nav-v3">
+(function(){
+  function go(){
+    try{ location.assign('/wallets'); }
+    catch(_){ try{ window.open('/wallets','_self'); }
+    catch(__){ location.href='/wallets'; } }
+  }
+  function bind(){
+    if (document.__escNavV3) return;
+    // captura no topo da pilha e bloqueia quem tentar segurar o ESC
+    window.addEventListener('keydown', (ev)=>{ if (ev.key==='Escape'){ ev.preventDefault(); ev.stopPropagation(); setTimeout(go,0); } }, true);
+    window.addEventListener('keyup',   (ev)=>{ if (ev.key==='Escape'){ ev.preventDefault(); ev.stopPropagation(); setTimeout(go,0); } }, true);
+    document.__escNavV3 = true;
+    console.log('[nav] ESC v3 bound');
+  }
+  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', bind); else bind();
+      return [];
+    }
+    box.querySelector('#dvCsv').onclick = async () => {
+      try {
+        say('Gerando CSV...');
+        const rows = await fetchItems();
+        const header = ['id','data','tipo','descricao','valor'];
+        const lines  = [header.join(',')];
+        for (const r of rows){
+          const id   = (r.id ?? r.txid ?? '');
+          const data = (r.data ?? r.created_at ?? r.criado_em ?? '');
+          const tipo = (r.tipo ?? r.type ?? '');
+          const desc = (r.descricao ?? r.referencia ?? r.memo ?? '');
+          const val  = (r.valor ?? r.amount ?? r.value ?? '');
+          lines.push([id,data,tipo,desc,val].map(esc).join(','));
+        }
+        const blob = new Blob([lines.join('\n')], {type:'text/csv;charset=utf-8;'});
+        const url  = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'extrato.csv';
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+        say('OK: CSV baixado', true);
+      } catch(e) {
+        say((e && e.message) ? e.message : String(e), false, true);
+      }
+    };
+  }
+</script>
+<!-- Wire "Entrar" (modo flag) -->
+<script type="module">
+  import { api } from './api.js';
+
+  // helper: acha botão pelo texto (case-insensitive)
+  function findButton(label){
+    const want = String(label).trim().toLowerCase();
+    return [...document.querySelectorAll('button')].find(b => (b.textContent||'').trim().toLowerCase() === want);
+  }
+
+  if (true) {
+    const entrar = findButton('Entrar');
+    if (entrar && !entrar.dataset.wired) {
+      entrar.dataset.wired = '1';
+      entrar.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        const statusEl = document.querySelector('#loginStatus') || Object.assign(document.createElement('div'), { id:'loginStatus' });
+        try {
+          const data = await api('/api/v1/login/dev', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({})
+          });
+          const tok = (data && (data.access_token || data.token || data));
+          if (typeof tok === 'string') localStorage.setItem('TOKEN', tok);
+          else if (tok && tok.access_token) localStorage.setItem('TOKEN', tok.access_token);
+          else if (tok && tok.token) localStorage.setItem('TOKEN', tok.token);
+          statusEl.textContent = 'OK: token salvo';
+          statusEl.style.color = '#3ddc84';
+        } catch (e) {
+          statusEl.textContent = (e && e.message) ? e.message : String(e);
+          statusEl.style.color = '#ff6b6b';
+        }
+        entrar.insertAdjacentElement('afterend', statusEl);
+      });
+    }
+  }
+</script>
+<!-- Wire "Sair" (modo flag) -->
+<script type="module">
+  // helper: acha botão pelo texto (case-insensitive)
+  function findButton(label){
+    const want = String(label).trim().toLowerCase();
+    return [...document.querySelectorAll('button')].find(b => (b.textContent||'').trim().toLowerCase() === want);
+  }
+
+  if (true) {
+    const sair = findButton('Sair');
+    if (sair && !sair.dataset.wired) {
+      sair.dataset.wired = '1';
+      sair.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        localStorage.removeItem('TOKEN');
+        // feedback visual ao lado do botão
+        const statusEl = document.querySelector('#logoutStatus') || Object.assign(document.createElement('div'), { id:'logoutStatus' });
+        statusEl.textContent = 'OK: token removido';
+        statusEl.style.color = '#ffd166';
+        sair.insertAdjacentElement('afterend', statusEl);
+      });
+    }
+  }
+</script>
+<!-- Wire "Salvar Config" (modo flag) -->
+<script type="module">
+  function findButton(label){
+    const want = String(label).trim().toLowerCase();
+    return [...document.querySelectorAll('button')].find(b => (b.textContent||'').trim().toLowerCase() === want);
+  }
+  function val(el){ return (el && 'value' in el) ? String(el.value||'').trim() : ''; }
+
+  if (true) {
+    const btn = findButton('salvar config') || findButton('salvar configuração') || findButton('salvar');
+    if (btn && !btn.dataset.wiredCfg) {
+      btn.dataset.wiredCfg = '1';
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        const statusEl = document.querySelector('#saveCfgStatus') || Object.assign(document.createElement('div'), { id:'saveCfgStatus' });
+
+        // tenta pegar dos campos da tela; se não tiver, usa localStorage
+        const base   = val(document.querySelector('#baseUrl'))   || localStorage.getItem('BASE_URL') || 'http://127.0.0.1:8000';
+        const ledger = val(document.querySelector('#ledgerId'))  || localStorage.getItem('WALLET_ID') || '1';
+        const token  = val(document.querySelector('#token'))     || localStorage.getItem('TOKEN')     || '';
+
+        try {
+          const cfg = { base, ledger: String(ledger||'1'), token };
+          localStorage.setItem('BASE_URL', cfg.base);
+          localStorage.setItem('WALLET_ID', cfg.ledger);
+          if (cfg.token) localStorage.setItem('TOKEN', cfg.token);
+          localStorage.setItem('DILS_PAY_CONFIG', JSON.stringify(cfg));
+
+          statusEl.textContent = 'OK: config salva';
+          statusEl.style.color = '#3ddc84';
+        } catch(e){
+          statusEl.textContent = (e && e.message) ? e.message : String(e);
+          statusEl.style.color = '#ff6b6b';
+        }
+        btn.insertAdjacentElement('afterend', statusEl);
+      });
+    }
+  }
+</script>
+<!-- Wire "Limpar" (modo flag) -->
+<script type="module">
+  function findButton(label){
+    const want = String(label).trim().toLowerCase();
+    return [...document.querySelectorAll('button')].find(b => (b.textContent||'').trim().toLowerCase() === want);
+  }
+
+  function clearInputs(scope=document){
+    const sel = 'input, select, textarea';
+    for (const el of scope.querySelectorAll(sel)){
+      const tag = (el.tagName||'').toLowerCase();
+      const type = (el.type||'').toLowerCase();
+      // preserva botões/checkbox se necessário
+      if (tag==='input' && (type==='button'||type==='submit')) continue;
+      if (type==='checkbox' || type==='radio') { el.checked = false; continue; }
+      if (tag==='select') { el.selectedIndex = 0; continue; }
+      el.value = '';
+    }
+  }
+
+  if (true) {
+    const btn = findButton('Limpar');
+    if (btn && !btn.dataset.wiredClear) {
+      btn.dataset.wiredClear = '1';
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        // tenta limpar só o container do filtro; se não achar, limpa documento todo
+        const container = btn.closest('form, .filtros, .filters, .card, .container') || document;
+        clearInputs(container);
+        // feedback
+        const statusEl = document.querySelector('#clearStatus') || Object.assign(document.createElement('div'), { id:'clearStatus' });
+        statusEl.textContent = 'OK: campos limpos';
+        statusEl.style.color = '#ffd166';
+        btn.insertAdjacentElement('afterend', statusEl);
+      });
+    }
+  }
+</script>
+<!-- Wire "Atualizar lista" (modo flag) -->
+<script type="module">
+  import { api } from './api.js';
+
+  function findButton(label){
+    const want = String(label).trim().toLowerCase();
+    return [...document.querySelectorAll('button')].find(b => (b.textContent||'').trim().toLowerCase() === want);
+  }
+  function esc(v){ return String(v==null?'':v); }
+
+  async function fetchLedger(){
+    const baseId = localStorage.getItem('WALLET_ID') || '1';
+    const data = await api(`/api/v1/ledger/${baseId}`);
+    return Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+  }
+
+  function findTable(){
+    // heurística: pega a tabela maior da tela azul
+    const tables = [...document.querySelectorAll('table')];
+    if (!tables.length) return null;
+    return tables.sort((a,b)=> (b.rows?.length||0)-(a.rows?.length||0))[0];
+  }
+
+  function renderRows(table, rows){
+    if (!table) return;
+    const tbody = table.tBodies[0] || table.createTBody();
+    // limpa
+    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+    // insere
+    for (const r of rows){
+      const tr = document.createElement('tr');
+      const id   = r.id ?? r.txid ?? '';
+      const data = r.data ?? r.created_at ?? r.criado_em ?? '';
+      const tipo = r.tipo ?? r.type ?? '';
+      const desc = r.descricao ?? r.referencia ?? r.memo ?? '';
+      const val  = r.valor ?? r.amount ?? r.value ?? '';
+      for (const v of [id, data, tipo, desc, val]){
+        const td = document.createElement('td');
+        td.textContent = esc(v);
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+  }
+
+  if (true) {
+    const btn = findButton('Atualizar lista') || findButton('Atualizar');
+    if (btn && !btn.dataset.wiredReload) {
+      btn.dataset.wiredReload = '1';
+      btn.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        const statusEl = document.querySelector('#reloadStatus') || Object.assign(document.createElement('div'), { id:'reloadStatus' });
+        btn.insertAdjacentElement('afterend', statusEl);
+        statusEl.textContent = 'Atualizando...'; statusEl.style.color = '#fff';
+
+        try {
+          const rows = await fetchLedger();
+          const table = findTable();
+          if (!table) {
+            statusEl.textContent = 'Tabela não encontrada (mas dados chegaram).';
+            statusEl.style.color = '#ffd166';
+            console.debug('Rows:', rows);
+            return;
+          }
+          renderRows(table, rows);
+          statusEl.textContent = `OK: ${rows.length} itens`;
+          statusEl.style.color = '#3ddc84';
+        } catch (e) {
+          statusEl.textContent = (e && e.message) ? e.message : String(e);
+          statusEl.style.color = '#ff6b6b';
+        }
+      });
+    }
+  }
+</script>
+<!-- Wire "Aplicar filtros" (modo flag, com fallback client-side) -->
+<script type="module">
+  import { api } from './api.js';
+
+  function findButton(label){
+    const want = String(label).trim().toLowerCase();
+    return [...document.querySelectorAll('button')].find(b => (b.textContent||'').trim().toLowerCase() === want);
+  }
+  const esc = v => String(v==null?'':v);
+  const parseDate = s => { const t=Date.parse(s); return isNaN(t)?null:new Date(t); };
+
+  function pickInputs(){
+    const candidates = {
+      de: document.querySelector('#dtInicio, #dataInicio, input[name*=inicio i], input[name*=start i], input[type=date]:nth-of-type(1)'),
+      ate: document.querySelector('#dtFim, #dataFim, input[name*=fim i], input[name*=end i], input[type=date]:nth-of-type(2)'),
+      tipo: document.querySelector('#tipo, select[name*=tipo i], select[name*=type i]'),
+      q: document.querySelector('#busca, #descricao, input[name*=desc i], input[name*=refer i], input[placeholder*=descri i]')
+    };
+    return candidates;
+  }
+
+  async function fetchServer(params){
+    const id = localStorage.getItem('WALLET_ID') || '1';
+    const qs = Object.entries(params)
+      .filter(([_,v])=> v!=null && String(v).trim()!=='')
+      .map(([k,v])=> k + '=' + encodeURIComponent(String(v).trim()))
+      .join('&');
+    const url = `/api/v1/ledger/${id}` + (qs ? ('?' + qs) : '');
+    return api(url);
+  }
+
+  async function fetchAll(){
+    const id = localStorage.getItem('WALLET_ID') || '1';
+    return api(`/api/v1/ledger/${id}`);
+  }
+
+  function normalizeItems(data){
+    if (Array.isArray(data)) return data;
+    if (data && Array.isArray(data.items)) return data.items;
+    return [];
+  }
+
+  function clientFilter(rows, {de, ate, tipo, q}){
+    const d0 = de ? parseDate(de) : null;
+    const d1 = ate ? parseDate(ate) : null;
+    const QQ = q ? String(q).toLowerCase() : '';
+    const TT = tipo ? String(tipo).toLowerCase() : '';
+
+    return rows.filter(r=>{
+      const rawDate = r.data ?? r.created_at ?? r.criado_em ?? r.date ?? '';
+      const rd = parseDate(rawDate);
+      if (d0 && (!rd || rd<d0)) return false;
+      if (d1 && (!rd || rd>d1)) return false;
+
+      const tp = String(r.tipo ?? r.type ?? '').toLowerCase();
+      if (TT && tp && tp !== TT) return false;
+
+      if (QQ){
+        const desc = (r.descricao ?? r.referencia ?? r.memo ?? r.descricoes ?? '').toLowerCase();
+        const id = String(r.id ?? r.txid ?? '').toLowerCase();
+        if (!desc.includes(QQ) && !id.includes(QQ)) return false;
+      }
+      return true;
+    });
+  }
+
+  function findTable(){
+    const tables = [...document.querySelectorAll('table')];
+    if (!tables.length) return null;
+    return tables.sort((a,b)=> (b.rows?.length||0)-(a.rows?.length||0))[0];
+  }
+
+  function renderRows(table, rows){
+    if (!table) return;
+    const tbody = table.tBodies[0] || table.createTBody();
+    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+    for (const r of rows){
+      const tr = document.createElement('tr');
+      const id   = r.id ?? r.txid ?? '';
+      const data = r.data ?? r.created_at ?? r.criado_em ?? '';
+      const tipo = r.tipo ?? r.type ?? '';
+      const desc = r.descricao ?? r.referencia ?? r.memo ?? '';
+      const val  = r.valor ?? r.amount ?? r.value ?? '';
+      for (const v of [id, data, tipo, desc, val]){
+        const td = document.createElement('td');
+        td.textContent = esc(v);
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+  }
+
+  if (true) {
+    const btn = findButton('aplicar filtros') || findButton('aplicar');
+    if (btn && !btn.dataset.wiredFilters) {
+      btn.dataset.wiredFilters = '1';
+      btn.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+
+        // pega valores dos inputs
+        const {de:De, ate:Ate, tipo:Tp, q:Q} = pickInputs();
+        const params = {
+          de:  De && 'value' in De  ? De.value  : '',
+          ate: Ate && 'value' in Ate ? Ate.value : '',
+          tipo: Tp && (('value' in Tp && Tp.value) || (Tp.selectedOptions?.[0]?.value) ) || '',
+          q: Q && 'value' in Q ? Q.value : ''
+        };
+
+        // status feedback
+        const statusEl = document.querySelector('#filterStatus') || Object.assign(document.createElement('div'), { id:'filterStatus' });
+        btn.insertAdjacentElement('afterend', statusEl);
+        statusEl.textContent = 'Filtrando...'; statusEl.style.color = '#fff';
+
+        try {
+          // 1) tenta no servidor (se a API aceitar de, ate, tipo, q)
+          let data;
+          try {
+            data = await fetchServer(params);
+          } catch (e) {
+            // 2) fallback: pega tudo e filtra client-side
+            const all = await fetchAll();
+            data = { items: clientFilter(normalizeItems(all), params) };
+          }
+
+          const rows = normalizeItems(data);
+          const table = findTable();
+          if (!table) {
+            statusEl.textContent = `Dados filtrados (${rows.length}) mas tabela não encontrada.`;
+            statusEl.style.color = '#ffd166';
+            console.debug('Rows (filtrados):', rows);
+            return;
+          }
+          renderRows(table, rows);
+          statusEl.textContent = `OK: ${rows.length} itens filtrados`;
+          statusEl.style.color = '#3ddc84';
+        } catch (e) {
+          statusEl.textContent = (e && e.message) ? e.message : String(e);
+          statusEl.style.color = '#ff6b6b';
+        }
+      });
+    }
+  }
+</script>
+<!-- Wire "Baixar CSV (tudo)" (modo flag) -->
+<script type="module">
+  import { api } from './api.js';
+
+  function findButton(label){
+    const want = String(label).trim().toLowerCase();
+    return [...document.querySelectorAll('button')].find(b => (b.textContent||'').trim().toLowerCase() === want);
+  }
+  function escCSV(v){ const s=String(v==null?'':v); return '"' + s.replace(/"/g,'""') + '"'; }
+
+  function findTable(){
+    const tables = [...document.querySelectorAll('table')];
+    if (!tables.length) return null;
+    // pega a maior (provável extrato)
+    return tables.sort((a,b)=> (b.rows?.length||0)-(a.rows?.length||0))[0];
+  }
+
+  function extractRowsFromDOM(){
+    const table = findTable();
+    if (!table) return { headers: ['id','data','tipo','descricao','valor'], rows: [] };
+
+    // headers
+    let headers = [];
+    const ths = table.tHead ? [...table.tHead.querySelectorAll('th')] : [];
+    if (ths.length) headers = ths.map(th => (th.textContent||'').trim().toLowerCase());
+    if (!headers.length) headers = ['id','data','tipo','descricao','valor'];
+
+    // rows
+    const rows = [];
+    const tb = table.tBodies[0] || table;
+    for (const tr of [...tb.querySelectorAll('tr')]){
+      const cells = [...tr.querySelectorAll('td')].map(td => (td.textContent||'').trim());
+      if (!cells.length) continue;
+      rows.push(cells);
+    }
+    return { headers, rows };
+  }
+
+  async function fetchAllFromAPI(){
+    // best effort: pega tudo do backend (se tiver filtros aplicados na UI, tenta repassar)
+    const id = localStorage.getItem('WALLET_ID') || '1';
+    const params = new URLSearchParams();
+    const de  = (document.querySelector('#dtInicio, #dataInicio, input[name*=inicio i]')||{}).value;
+    const ate = (document.querySelector('#dtFim, #dataFim, input[name*=fim i]')||{}).value;
+    const tipoSel = document.querySelector('#tipo, select[name*=tipo i]');
+    const tipo = tipoSel ? (tipoSel.value || (tipoSel.selectedOptions?.[0]?.value) || '') : '';
+    const q   = (document.querySelector('#busca, #descricao, input[name*=desc i], input[name*=refer i]')||{}).value;
+
+    if (de) params.set('de', de);
+    if (ate) params.set('ate', ate);
+    if (tipo) params.set('tipo', tipo);
+    if (q) params.set('q', q);
+
+    const url = '/api/v1/ledger/' + id + (params.toString() ? ('?' + params.toString()) : '');
+    const data = await api(url);
+    const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+    // normaliza em colunas padrão
+    const headers = ['id','data','tipo','descricao','valor'];
+    const rows = items.map(r => [
+      r.id ?? r.txid ?? '',
+      r.data ?? r.created_at ?? r.criado_em ?? '',
+      r.tipo ?? r.type ?? '',
+      r.descricao ?? r.referencia ?? r.memo ?? '',
+      r.valor ?? r.amount ?? r.value ?? '',
+    ]);
+    return { headers, rows };
+  }
+
+  function downloadCSV({headers, rows}){
+    const lines = [];
+    if (headers?.length) lines.push(headers.map(escCSV).join(','));
+    for (const r of rows) lines.push(r.map(escCSV).join(','));
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url  = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'extrato_completo.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  if (true) {
+    const btn = findButton('baixar csv (tudo)') || findButton('baixar csv') || findButton('exportar csv');
+    if (btn && !btn.dataset.wiredCsvAll) {
+      btn.dataset.wiredCsvAll = '1';
+      const statusEl = document.createElement('div');
+      statusEl.id = 'csvAllStatus';
+      statusEl.style.color = '#fff';
+      btn.insertAdjacentElement('afterend', statusEl);
+
+      btn.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        statusEl.textContent = 'Gerando CSV...';
+        try {
+          // 1) tenta via API (para pegar "tudo" inclusive fora da pagina atual)
+          let pack;
+          try {
+            pack = await fetchAllFromAPI();
+          } catch (e) {
+            // 2) fallback: pega da tabela renderizada
+            pack = extractRowsFromDOM();
+          }
+          downloadCSV(pack);
+          statusEl.textContent = `OK: ${pack.rows.length} linhas exportadas`;
+          statusEl.style.color = '#3ddc84';
+        } catch (e) {
+          statusEl.textContent = (e && e.message) ? e.message : String(e);
+          statusEl.style.color = '#ff6b6b';
+        }
+      });
+    }
+  }
+</script>
+<!-- Wire "Anterior/Próxima" (modo flag, com fallback) -->
+<script type="module">
+  import { api } from './api.js';
+
+  function findBtn(label){
+    const want = String(label).trim().toLowerCase();
+    return [...document.querySelectorAll('button')].find(b => (b.textContent||'').trim().toLowerCase() === want);
+  }
+  function findTable(){
+    const tables = [...document.querySelectorAll('table')];
+    if (!tables.length) return null;
+    return tables.sort((a,b)=> (b.rows?.length||0)-(a.rows?.length||0))[0];
+  }
+  function esc(v){ return String(v==null?'':v); }
+  function renderRows(table, rows){
+    if (!table) return;
+    const tbody = table.tBodies[0] || table.createTBody();
+    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+    for (const r of rows){
+      const tr = document.createElement('tr');
+      const id   = r.id ?? r.txid ?? '';
+      const data = r.data ?? r.created_at ?? r.criado_em ?? '';
+      const tipo = r.tipo ?? r.type ?? '';
+      const desc = r.descricao ?? r.referencia ?? r.memo ?? '';
+      const val  = r.valor ?? r.amount ?? r.value ?? '';
+      for (const v of [id, data, tipo, desc, val]){
+        const td = document.createElement('td');
+        td.textContent = esc(v);
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+  }
+
+  // estado de paginação (persistido)
+  const KEY = 'DILS_PAG';
+  function getPag(){ try{ return JSON.parse(localStorage.getItem(KEY)||'{}'); }catch{return {}; } }
+  function setPag(p){ localStorage.setItem(KEY, JSON.stringify(p)); }
+  function page(){ return Math.max(1, parseInt(getPag().page||'1',10)); }
+  function size(){ return Math.max(1, parseInt(getPag().size||'20',10)); }
+
+  async function fetchPage(p, sz){
+    const id = localStorage.getItem('WALLET_ID') || '1';
+    const params = new URLSearchParams();
+    params.set('page', String(p));
+    params.set('page_size', String(sz));
+    // tenta com paginação no servidor
+    try {
+      const data = await api(`/api/v1/ledger/${id}?` + params.toString());
+      const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+      const total = (data && (data.total || data.count || data.total_items)) ?? null;
+      return {items, total};
+    } catch (e) {
+      // fallback: pega tudo e pagina client-side
+      const all = await api(`/api/v1/ledger/${id}`);
+      const arr = Array.isArray(all) ? all : (all && Array.isArray(all.items) ? all.items : []);
+      const start = (p-1)*sz;
+      const items = arr.slice(start, start+sz);
+      return {items, total: arr.length};
+    }
+  }
+
+  function statusEl(){
+    let el = document.querySelector('#pageStatus');
+    if (!el){
+      el = Object.assign(document.createElement('div'), { id:'pageStatus' });
+      el.style.color = '#fff';
+      // tenta colar próximo de um dos botões
+      const nex = findBtn('próxima') || findBtn('proxima') || findBtn('next') || document.body;
+      (nex.closest('.row,.card,.container')||nex.parentElement||document.body).appendChild(el);
+    }
+    return el;
+  }
+
+  async function go(pDelta){
+    const st = statusEl();
+    const cur = page();
+    const sz  = size();
+    const target = Math.max(1, cur + pDelta);
+    st.textContent = 'Carregando página...';
+    try {
+      const {items, total} = await fetchPage(target, sz);
+      const table = findTable();
+      if (!table){
+        st.textContent = `Página ${target} carregada (${items.length} itens), mas tabela não encontrada.`;
+        st.style.color = '#ffd166';
+        console.debug('Items:', items);
+        setPag({page: target, size: sz});
+        return;
+      }
+      renderRows(table, items);
+      const totalPages = total ? Math.max(1, Math.ceil(total/sz)) : '??';
+      st.textContent = `OK: página ${target} de ${totalPages} — ${items.length} itens`;
+      st.style.color = '#3ddc84';
+      setPag({page: target, size: sz});
+    } catch(e){
+      st.textContent = (e && e.message) ? e.message : String(e);
+      st.style.color = '#ff6b6b';
+    }
+  }
+
+  if (true) {
+    const prevBtn = findBtn('anterior') || findBtn('<<') || findBtn('prev') || findBtn('anterior página');
+    if (prevBtn && !prevBtn.dataset.wiredPrev){
+      prevBtn.dataset.wiredPrev = '1';
+      prevBtn.addEventListener('click', (ev)=>{ ev.preventDefault(); go(-1); });
+    }
+    const nextBtn = findBtn('próxima') || findBtn('proxima') || findBtn('>>') || findBtn('next') || findBtn('próxima página');
+    if (nextBtn && !nextBtn.dataset.wiredNext){
+      nextBtn.dataset.wiredNext = '1';
+      nextBtn.addEventListener('click', (ev)=>{ ev.preventDefault(); go(+1); });
+    }
+  }
+</script>
+<!-- Wire "Token Dev" (tela azul, por flag) -->
+<script type="module">
+  import { api } from './api.js';
+  function findButton(label){
+    const want = String(label).trim().toLowerCase();
+    return [...document.querySelectorAll('button')]
+      .find(b => (b.textContent||'').trim().toLowerCase() === want);
+  }
+  if (true) {
+    const btn = document.querySelector('#btnTokenDev') || findButton('token dev');
+    if (btn && !btn.dataset.wiredTokenDev){
+      btn.dataset.wiredTokenDev = '1';
+      btn.addEventListener('click', async (ev)=>{
+        ev.preventDefault();
+        const statusEl = document.querySelector('#tokenDevStatus') || Object.assign(document.createElement('div'), { id:'tokenDevStatus' });
+        btn.insertAdjacentElement('afterend', statusEl);
+        statusEl.textContent = 'Gerando token...'; statusEl.style.color = '#fff';
+        try{
+          const data = await api('/api/v1/login/dev', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({}) });
+          const tok = (data && (data.access_token || data.token || data));
+          if (typeof tok === 'string') localStorage.setItem('TOKEN', tok);
+          else if (tok && tok.access_token) localStorage.setItem('TOKEN', tok.access_token);
+          else if (tok && tok.token) localStorage.setItem('TOKEN', tok.token);
+          statusEl.textContent = 'OK: token salvo'; statusEl.style.color = '#3ddc84';
+        }catch(e){
+          statusEl.textContent = (e&&e.message)? e.message : String(e);
+          statusEl.style.color = '#ff6b6b';
+        }
+      });
+    }
+  }
+</script>
+<!-- Wire "Baixar CSV" simples (tela azul, por flag) -->
+<script type="module">
+  function findButton(label){
+    const want = String(label).trim().toLowerCase();
+    return [...document.querySelectorAll('button')]
+      .find(b => (b.textContent||'').trim().toLowerCase() === want);
+  }
+  function findTable(){
+    const tables = [...document.querySelectorAll('table')];
+    if (!tables.length) return null;
+    return tables.sort((a,b)=> (b.rows?.length||0)-(a.rows?.length||0))[0];
+  }
+  const escCSV = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
+  function extractRowsFromDOM(){
+    const table = findTable();
+    const result = { headers: [], rows: [] };
+    if (!table) return result;
+    const ths = table.tHead ? [...table.tHead.querySelectorAll('th')] : [];
+    result.headers = ths.length ? ths.map(th => (th.textContent||'').trim()) : ['id','data','tipo','descricao','valor'];
+    const tb = table.tBodies[0] || table;
+    for (const tr of [...tb.querySelectorAll('tr')]){
+      const cells = [...tr.querySelectorAll('td')].map(td => (td.textContent||'').trim());
+      if (cells.length) result.rows.push(cells);
+    }
+    return result;
+  }
+  function downloadCSV({headers, rows}){
+    const lines = [];
+    if (headers?.length) lines.push(headers.map(escCSV).join(','));
+    for (const r of rows) lines.push(r.map(escCSV).join(','));
+    const blob = new Blob([lines.join('\n')], {type:'text/csv;charset=utf-8;'});
+    const url  = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'extrato.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+  if (true) {
+    const btn = document.querySelector('#btnCsvSimple') || findButton('baixar csv');
+    if (btn && !btn.dataset.wiredCsvSimple){
+      btn.dataset.wiredCsvSimple = '1';
+      const statusEl = document.createElement('div'); statusEl.id='csvSimpleStatus'; statusEl.style.color='#fff';
+      btn.insertAdjacentElement('afterend', statusEl);
+      btn.addEventListener('click', (ev)=>{
+        ev.preventDefault();
+        statusEl.textContent = 'Gerando CSV...';
+        try{
+          const pack = extractRowsFromDOM();
+          downloadCSV(pack);
+          statusEl.textContent = `OK: ${pack.rows.length} linhas exportadas`; statusEl.style.color='#3ddc84';
+        }catch(e){
+          statusEl.textContent = (e&&e.message)? e.message : String(e);
+          statusEl.style.color = '#ff6b6b';
+        }
+      });
+    }
+  }
+</script>
+<!-- Totais: Crédito / Débito / Saldo (flag uiLabs) -->
+<script type="module">
+  import { api } from './api.js';
+
+  if (!(window.getFF && window.getFF('uiLabs'))) { /* só com a flag */ }
+
+  function findTable(){
+    const tables = [...document.querySelectorAll('table')];
+    if (!tables.length) return null;
+    return tables.sort((a,b)=> (b.rows?.length||0)-(a.rows?.length||0))[0];
+  }
+
+  // tenta achar os chips pela label no texto (fallback sem IDs)
+  function findBadge(label){
+    const want = String(label).toLowerCase();
+    const els = [...document.querySelectorAll('*')].filter(n=>{
+      const t = (n.textContent||'').trim().toLowerCase();
+      return t.startsWith(want+':') || t === want || t.includes(want+': r$');
+    });
+    // prioriza elementos "pill"
+    const pill = els.find(e => /badge|chip|pill/i.test(e.className||'')) || els[0];
+    return pill || null;
+  }
+
+  function brl(n){
+    return n.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  }
+
+  // extrai linhas da tabela atual (DOM)
+  function readRowsFromDOM(){
+    const table = findTable();
+    if (!table) return [];
+    const tb = table.tBodies[0] || table;
+    const rows = [];
+    for (const tr of [...tb.querySelectorAll('tr')]){
+      const tds = [...tr.querySelectorAll('td')];
+      if (!tds.length) continue;
+      // heurística: [id, data, tipo, desc, valor]
+      const id   = (tds[0]?.textContent||'').trim();
+      const data = (tds[1]?.textContent||'').trim();
+      const tipo = (tds[2]?.textContent||'').trim();
+      // valor pode estar na última coluna
+      const valorTxt = (tds[tds.length-1]?.textContent||'').trim()
+        .replace(/\./g,'')     // milhar
+        .replace(',', '.')
+        .replace(/[^\d\.\-]/g,'');
+      const valor = parseFloat(valorTxt) || 0;
+      rows.push({id, data, tipo, valor});
+    }
+    return rows;
+  }
+
+  function computeTotals(rows){
+    let cred=0, deb=0;
+    for (const r of rows){
+      const tp = String(r.tipo||'').toUpperCase();
+      if (tp.includes('CRED')) cred += Number(r.valor)||0;
+      else if (tp.includes('DEB')) deb += Number(r.valor)||0;
+      else {
+        // sem tipo claro: usa sinal
+        if ((Number(r.valor)||0) >= 0) cred += Number(r.valor)||0;
+        else deb += Math.abs(Number(r.valor)||0);
+      }
+    }
+    return {cred, deb, saldo: cred - deb};
+  }
+
+  function renderTotals({cred, deb, saldo}){
+    const bCred = document.querySelector('#badgeCredito') || findBadge('crédito') || findBadge('credito');
+    const bDeb  = document.querySelector('#badgeDebito')  || findBadge('débito')  || findBadge('debito');
+    const bSal  = document.querySelector('#badgeSaldo')   || findBadge('saldo');
+
+    if (bCred) bCred.textContent = `Crédito: R$ ${brl(cred)}`;
+    if (bDeb)  bDeb.textContent  = `Débito: R$ ${brl(deb)}`;
+    if (bSal)  bSal.textContent  = `Saldo: R$ ${brl(saldo)}`;
+  }
+
+  async function recalc(){
+    try{
+      // 1) tenta pela tabela que já está na tela
+      let rows = readRowsFromDOM();
+
+      // 2) se a tabela estiver vazia, tenta pegar via API e reconstruir cálculo
+      if (!rows.length){
+        const id = localStorage.getItem('WALLET_ID') || '1';
+        const data = await api(`/api/v1/ledger/${id}`);
+        const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+        rows = items.map(it => ({
+          id: it.id ?? it.txid ?? '',
+          data: it.data ?? it.created_at ?? it.criado_em ?? '',
+          tipo: (it.tipo ?? it.type ?? ''),
+          valor: Number(it.valor ?? it.amount ?? it.value ?? 0)
+        }));
+      }
+
+      renderTotals(computeTotals(rows));
+    }catch(e){
+      console.warn('Totais: falha ao recalcular', e);
+    }
+  }
+
+  // observa mudanças na tabela para recalcular
+  const table = findTable();
+  if (table){
+    const obs = new MutationObserver(()=> setTimeout(recalc, 0));
+    obs.observe(table, {childList:true, subtree:true});
+  }
+  // recalcula em interações comuns
+  const hook = (txt)=> {
+    const b = [...document.querySelectorAll('button')].find(x => (x.textContent||'').trim().toLowerCase() === txt);
+    if (b) b.addEventListener('click', ()=> setTimeout(recalc, 50), {once:false});
+  };
+  ['atualizar lista','aplicar filtros','próxima','proxima','anterior','baixar csv','baixar csv (tudo)'].forEach(hook);
+
+  // primeira passada
+  window.addEventListener('load', ()=> setTimeout(recalc, 50));
+  setTimeout(recalc, 150);
+</script>
+<!-- Quick Ranges (Hoje, 7d, 30d, Este mês) — flag uiLabs -->
+<script type="module">
+  // Só liga se a flag estiver ON
+  if (!(window.getFF && window.getFF('uiLabs'))) { /* noop */ }
+
+  // Helpers
+  const q = (sel) => document.querySelector(sel);
+  const findBtn = (label) => [...document.querySelectorAll('button')].find(b => (b.textContent||'').trim().toLowerCase() === label);
+
+  function pickDateInputs(){
+    // tenta pegar por ids comuns; se não, heurística
+    const de  = q('#dtInicio') || q('#dataInicio') || q('input[name*=inicio i]') || document.querySelector('input[type=date]');
+    const ate = q('#dtFim')    || q('#dataFim')    || q('input[name*=fim i]')    || document.querySelectorAll('input[type=date]')[1];
+    return { de, ate };
+  }
+
+  function setDateInput(el, d){ // d = Date
+    if (!el) return;
+    const iso = d.toISOString().slice(0,10); // yyyy-mm-dd
+    const ph  = (el.getAttribute('placeholder')||'').toLowerCase();
+    const t   = (el.type||'').toLowerCase();
+    if (t === 'date') { el.value = iso; return; }
+    // se placeholder parece mm/dd/yyyy, usa US; senão pt-BR
+    if (ph.includes('mm') && ph.includes('dd')) {
+      const us = new Intl.DateTimeFormat('en-US').format(d); // M/D/YYYY
+      el.value = us;
+    } else {
+      const br = new Intl.DateTimeFormat('pt-BR').format(d); // DD/MM/YYYY
+      el.value = br;
+    }
+    el.dispatchEvent(new Event('input', {bubbles:true}));
+    el.dispatchEvent(new Event('change', {bubbles:true}));
+  }
+
+  function clickApply(){
+    const btn = findBtn('aplicar filtros') || findBtn('aplicar');
+    if (btn) btn.click();
+  }
+
+  function rangeHoje(){
+    const {de, ate} = pickDateInputs();
+    const hoje = new Date(); hoje.setHours(0,0,0,0);
+    setDateInput(de, hoje);
+    setDateInput(ate, hoje);
+    clickApply();
+  }
+  function rangeUltimos(dias){
+    const {de, ate} = pickDateInputs();
+    const end = new Date(); end.setHours(0,0,0,0);
+    const start = new Date(end); start.setDate(start.getDate() - (dias-1));
+    setDateInput(de, start); setDateInput(ate, end);
+    clickApply();
+  }
+  function rangeMesAtual(){
+    const {de, ate} = pickDateInputs();
+    const now = new Date(); now.setHours(0,0,0,0);
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    const end   = new Date(now.getFullYear(), now.getMonth()+1, 0);
+    setDateInput(de, start); setDateInput(ate, end);
+    clickApply();
+  }
+
+  // Wire pelos textos dos botões
+  const map = [
+    ['hoje',           rangeHoje],
+    ['últimos 7d',     ()=>rangeUltimos(7)],
+    ['ultimos 7d',     ()=>rangeUltimos(7)],
+    ['últimos 30d',    ()=>rangeUltimos(30)],
+    ['ultimos 30d',    ()=>rangeUltimos(30)],
+    ['este mês',       rangeMesAtual],
+    ['este mes',       rangeMesAtual],
+  ];
+
+  for (const [label,fn] of map){
+    const b = findBtn(label);
+    if (b && !b.dataset.wiredQuick){
+      b.dataset.wiredQuick = '1';
+      b.addEventListener('click', (ev)=>{ ev.preventDefault(); fn(); });
+    }
+  }
+</script>
+<!-- Wire "Limpar" (da tabela) — flag uiLabs -->
+<script type="module">
+  import { api } from './api.js';
+
+  function findBtn(label){
+    return [...document.querySelectorAll('button')]
+      .find(b => (b.textContent||'').trim().toLowerCase() === label);
+  }
+
+  function findTable(){
+    const tables = [...document.querySelectorAll('table')];
+    if (!tables.length) return null;
+    return tables.sort((a,b)=> (b.rows?.length||0)-(a.rows?.length||0))[0];
+  }
+
+  function esc(v){ return String(v==null?'':v); }
+
+  function renderRows(table, rows){
+    if (!table) return;
+    const tbody = table.tBodies[0] || table.createTBody();
+    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+    for (const r of rows){
+      const tr = document.createElement('tr');
+      const id   = r.id ?? r.txid ?? '';
+      const data = r.data ?? r.created_at ?? r.criado_em ?? '';
+      const tipo = r.tipo ?? r.type ?? '';
+      const desc = r.descricao ?? r.referencia ?? r.memo ?? '';
+      const val  = r.valor ?? r.amount ?? r.value ?? '';
+      for (const v of [id, data, tipo, desc, val]){
+        const td = document.createElement('td');
+        td.textContent = esc(v);
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+  }
+
+  async function resetAll(){
+    const id = localStorage.getItem('WALLET_ID') || '1';
+    const data = await api(`/api/v1/ledger/${id}`);
+    const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+    const table = findTable();
+    if (table) renderRows(table, items);
+    // limpa inputs de data/tipo também
+    ['#dtInicio','#dataInicio','input[name*=inicio i]','input[type=date]'].forEach(sel=>{
+      const el=document.querySelector(sel); if (el) el.value='';
+    });
+    ['#dtFim','#dataFim','input[name*=fim i]','input[type=date]:nth-of-type(2)'].forEach(sel=>{
+      const el=document.querySelector(sel); if (el) el.value='';
+    });
+    const tp=document.querySelector('#tipo, select[name*=tipo i]'); if(tp) tp.value='';
+  }
+
+  if (true) {
+    const btns = [...document.querySelectorAll('button')].filter(b=>(b.textContent||'').trim().toLowerCase()==='limpar');
+    if (btns.length>1){ // pega o 2º limpar (tabela)
+      const btn = btns[1];
+      if (btn && !btn.dataset.wiredTableClear){
+        btn.dataset.wiredTableClear = '1';
+        btn.addEventListener('click', async (ev)=>{
+          ev.preventDefault();
+          const statusEl = document.querySelector('#tableClearStatus') || Object.assign(document.createElement('div'),{id:'tableClearStatus'});
+          btn.insertAdjacentElement('afterend', statusEl);
+          statusEl.textContent = 'Resetando...'; statusEl.style.color='#fff';
+          try{
+            await resetAll();
+            statusEl.textContent = 'OK: tabela resetada';
+            statusEl.style.color='#3ddc84';
+          }catch(e){
+            statusEl.textContent = (e&&e.message)? e.message:String(e);
+            statusEl.style.color='#ff6b6b';
+          }
+        });
+      }
+    }
+  }
+</script>
+<!-- Auto-hide status msgs (flag uiLabs) -->
+<script type="module">
+  if (true) {
+    function autoHide(el, delay=3000){
+      if (!el) return;
+      setTimeout(()=>{
+        try{ el.remove(); }catch{}
+      }, delay);
+    }
+
+    // monkeypatch global inserções de status
+    const origInsert = Element.prototype.insertAdjacentElement;
+    Element.prototype.insertAdjacentElement = function(pos, el){
+      const r = origInsert.call(this,pos,el);
+      if (el && (el.id||'').match(/Status$/i)) autoHide(el);
+      return r;
+    };
+
+    // também observar status já criados
+    new MutationObserver(ms=>{
+      for(const m of ms){
+        for(const n of m.addedNodes){
+          if (n.nodeType===1 && (n.id||'').match(/Status$/i)){
+            autoHide(n);
+          }
+        }
+      }
+    }).observe(document.body,{childList:true,subtree:true});
+  }
+</script>
+<!-- Wire "Renovar token" (flag uiLabs) -->
+<script type="module">
+  import { api } from './api.js';
+
+  function findButton(label){
+    const want = String(label).trim().toLowerCase();
+    return [...document.querySelectorAll('button')]
+      .find(b => (b.textContent||'').trim().toLowerCase() === want);
+  }
+
+  async function getNewToken(){
+    // 1) se existir refresh, tente aqui (ajuste se tiver outro caminho)
+    try {
+      const r = await api('/api/v1/refresh', { method:'POST' });
+      const tok = r?.access_token || r?.token || r;
+      if (typeof tok === 'string') return tok;
+      if (tok && tok.access_token) return tok.access_token;
+      if (tok && tok.token) return tok.token;
+    } catch(_) {}
+    // 2) fallback: gera dev token novo
+    const r = await api('/api/v1/login/dev', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({})
+    });
+    const tok = r?.access_token || r?.token || r;
+    if (typeof tok === 'string') return tok;
+    if (tok && tok.access_token) return tok.access_token;
+    if (tok && tok.token) return tok.token;
+    throw new Error('Token inválido na resposta');
+  }
+
+  if (true) {
+    const btn = findButton('renovar token') || document.querySelector('#btnRenovarToken');
+    if (btn && !btn.dataset.wiredRefresh){
+      btn.dataset.wiredRefresh = '1';
+      btn.addEventListener('click', async (ev)=>{
+        ev.preventDefault();
+        const statusEl = document.querySelector('#refreshStatus') || Object.assign(document.createElement('div'), { id:'refreshStatus' });
+        btn.insertAdjacentElement('afterend', statusEl);
+        statusEl.textContent = 'Renovando token...'; statusEl.style.color = '#fff';
+        try{
+          const tok = await getNewToken();
+          localStorage.setItem('TOKEN', tok);
+          statusEl.textContent = 'OK: token renovado'; statusEl.style.color = '#3ddc84';
+        }catch(e){
+          statusEl.textContent = (e && e.message) ? e.message : String(e);
+          statusEl.style.color = '#ff6b6b';
+        }
+      });
+    }
+  }
+</script>

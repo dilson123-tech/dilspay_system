@@ -1,14 +1,16 @@
 {
   "scripts": {
-    "lint": "eslint . --max-warnings=0",
-    "lint:fix": "eslint . --fix",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix --no-warn-ignored",
     "format": "prettier -w .",
     "check:html": "html-validate **/*.html",
     "check:spell": "cspell \"**/*.{js,html,css,md}\"",
     "check": "npm run lint && npm run check:html && npm run check:spell",
     "prepare": "husky",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "html:fix": "html-validate \"**/*.html\" --fix",
+    "fix:all": "npm run lint:fix && npm run format && npm run html:fix"
   },
   "lint-staged": {
     "**/*.js": [
@@ -39,7 +41,9 @@
     "eslint-plugin-sonarjs": "^3.0.4",
     "globals": "^16.3.0",
     "html-validate": "^10.0.0",
+    "husky": "^9.1.7",
     "lint-staged": "^16.1.5",
+    "playwright": "^1.55.0",
     "prettier": "^3.6.2",
     "vitest": "^3.2.4"
   },

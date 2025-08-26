@@ -1,5 +1,49 @@
+console.log("[DilsPay] extrato.js vDEV loaded");
+try{localStorage.setItem("BASE_URL","http://127.0.0.1:8000");localStorage.setItem("WALLET_ID","1");}catch(e){}
+const BASE_URL_DEFAULT = "http://127.0.0.1:8000";
 /* ==================== DilsPay — extrato.js (limpo e único) ==================== */
-"use strict";
+"use strict"
+
+// --- shim p/ compatibilidade legado ---
+// Se algum ponto do código ainda chamar renderRows(items),
+// redireciona para o renderer seguro.
+if (typeof window !== 'undefined') {
+  window.renderRows = window.renderRows || function(items){
+    try { 
+      if (typeof renderTableSafe === 'function') return renderTableSafe(items);
+    } catch(e){ console.warn('[shim renderRows] caiu no catch:', e); }
+  };
+}
+
+
+// /*__autoTableFallback__*/
+document.addEventListener('DOMContentLoaded', () => {
+  // se não existir nenhuma <table>, cria uma com id #tbExtract
+  if (!document.querySelector('table')) {
+    const tbl = document.createElement('table');
+    tbl.id = 'tbExtract';
+    tbl.className = 'table table-striped';
+    tbl.style.width = '100%';
+    tbl.innerHTML = `
+      <thead>
+        <tr>
+          <th>ID</th><th>Data</th><th>Tipo</th><th>Descrição</th>
+          <th style="text-align:right">Valor</th>
+        </tr>
+      </thead>
+      <tbody></tbody>`;
+    const host = document.querySelector('#extract, #content, main') || document.body;
+    host.appendChild(tbl);
+    console.debug('[autoTable] criada #tbExtract');
+  }
+});
+;
+
+// Normalizador universal (array topo ou {items:[]})
+function normalizeItems(data){
+  return Array.isArray(data) ? data : (data?.items ?? []);
+}
+
 
 /* --------- PATCH fetch: prefixa BASE_URL e injeta Bearer --------- */
 (function () {
@@ -33,7 +77,7 @@
     }
 
     // 2) reescreve 127.0.0.1/localhost:8001 para BASE_URL (se houver)
-    const base = apiBase();
+        let base = "http://127.0.0.1:8000";
     if (base) url = url.replace(/^https?:\/\/(?:127\.0\.0\.1|localhost):8001/i, base);
 
     // 3) injeta Authorization se faltar
@@ -67,7 +111,7 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
-const tbody = () => $("tbody") || document.querySelector("#tabela tbody");
+const tbody = () => $("tbody") || document.querySelector("#tbExtract tbody");
 const money = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function showBanner(msg, type="ok"){
@@ -119,7 +163,7 @@ function renderSkeletonRows(n = state.pageSize || 10) {
   }
 }
 
-function renderRows(items) {
+function renderTableSafe(items) {
   const tb = tbody(); if (!tb) return;
   tb.innerHTML = "";
 
@@ -189,7 +233,7 @@ function buildParams(){
 }
 
 async function fetchLedgers(){
-  const base = window.apiBase(); if (!base) return [];
+        let base = "http://127.0.0.1:8000";
   try{
     const r = await fetch(`${base}/api/v1/wallets`);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -279,7 +323,7 @@ function download(filename, text){
 
 // CSV via backend (com Authorization) — funciona mesmo se o /csv exigir header
 async function openCsv(scope){ // 'all' | 'page'
-  const base = window.apiBase(); if (!base) return;
+        let base = "http://127.0.0.1:8000";
   const ledgerId =
     Number($("ledgerId")?.value) ||
     Number($("ledgerSelect")?.value) || 1;
@@ -322,7 +366,7 @@ async function openCsv(scope){ // 'all' | 'page'
 function wireUI(){
   // Salvar / Limpar / Atualizar ledgers
   $("saveCfg")?.addEventListener("click", async ()=>{
-    const base = $("BASE_URL")?.value?.trim(); const tok = $("token")?.value?.trim();
+        let base = "http://127.0.0.1:8000";
     if (base) localStorage.setItem("BASE_URL", base);
     if (tok)  localStorage.setItem("TOKEN", tok);
     showBanner("Config salva.", "ok");
@@ -441,7 +485,7 @@ function restoreFiltersFromLS(){
 
 async function testConn(){
   try{
-    const base = window.apiBase?.(); if (!base) throw new Error("BASE_URL vazio");
+        let base = "http://127.0.0.1:8000";
     const r = await fetch(`${base}/api/v1/health`);
     showBanner(r.ok ? "Conectado ✅" : `Falha: HTTP ${r.status}`, r.ok ? "ok" : "error");
   }catch(e){ showBanner(`Sem conexão: ${e.message}`, "error"); }
@@ -545,11 +589,8 @@ async function realLogin() {
       return;
     }
 
-    const base = (document.querySelector("#baseUrl")?.value?.trim())
-      || localStorage.getItem("BASE_URL")
-      || (typeof BASE_URL_DEFAULT !== "undefined" ? BASE_URL_DEFAULT : "");
-
-    if (!base) {
+        let base = (localStorage.getItem("BASE_URL") || (typeof BASE_URL_DEFAULT !== "undefined" ? BASE_URL_DEFAULT : "http://127.0.0.1:8000"));
+if (!base) {
       alert("BASE_URL não configurada.");
       return;
     }
@@ -574,6 +615,7 @@ async function realLogin() {
     }
 
     const data = await res.json();
+const items = normalizeItems(data);
     const token = data?.access_token || data?.token || "";
     if (!token) {
       if (btn) { btn.disabled = false; btn.textContent = "Entrar"; }
@@ -621,11 +663,8 @@ async function realLogin() {
       const pass = document.querySelector("#loginPass")?.value ?? "";
       if (!user || !pass) { alert("Preencha usuário e senha."); return; }
 
-      const base = (document.querySelector("#baseUrl")?.value?.trim())
-        || localStorage.getItem("BASE_URL")
-        || (typeof BASE_URL_DEFAULT !== "undefined" ? BASE_URL_DEFAULT : "");
-
-      const btn = document.querySelector("#btnLogin");
+        let base = (localStorage.getItem("BASE_URL") || (typeof BASE_URL_DEFAULT !== "undefined" ? BASE_URL_DEFAULT : "http://127.0.0.1:8000"));
+const btn = document.querySelector("#btnLogin");
       if (btn) { btn.disabled = true; btn.textContent = "Entrando..."; }
 
       const res = await fetch(`${base}/api/v1/login`, {
@@ -643,6 +682,7 @@ async function realLogin() {
       }
 
       const data = await res.json();
+const items = normalizeItems(data);
       const token = data?.access_token || "";
       const rtok  = data?.refresh_token || "";
 
@@ -681,10 +721,8 @@ async function realLogin() {
   // Função de renovar token usando refresh_token no corpo (como a API exige)
   async function doRefreshToken() {
     try {
-      const base = (document.querySelector("#baseUrl")?.value?.trim())
-        || localStorage.getItem("BASE_URL")
-        || (typeof BASE_URL_DEFAULT !== "undefined" ? BASE_URL_DEFAULT : "");
-      const rtok = localStorage.getItem("REFRESH_TOKEN");
+        let base = (localStorage.getItem("BASE_URL") || (typeof BASE_URL_DEFAULT !== "undefined" ? BASE_URL_DEFAULT : "http://127.0.0.1:8000"));
+const rtok = localStorage.getItem("REFRESH_TOKEN");
       if (!rtok) {
         const msg = "Sem refresh_token salvo. Faça login novamente.";
         if (typeof showBanner === "function") showBanner(msg, "erro"); else alert(msg);
@@ -707,6 +745,7 @@ async function realLogin() {
       }
 
       const data = await res.json();
+const items = normalizeItems(data);
       const token = data?.access_token || "";
       if (!token) {
         const msg = "Refresh OK, mas sem access_token no payload.";
@@ -758,10 +797,8 @@ async function realLogin() {
 /* === Botão Renovar Token (usa refresh_token no corpo) === */
 async function doRefreshToken(){
   try{
-    const base = (document.querySelector("#baseUrl")?.value?.trim())
-      || localStorage.getItem("BASE_URL")
-      || (typeof BASE_URL_DEFAULT !== "undefined" ? BASE_URL_DEFAULT : "");
-    const rtok = localStorage.getItem("REFRESH_TOKEN");
+        let base = (localStorage.getItem("BASE_URL") || (typeof BASE_URL_DEFAULT !== "undefined" ? BASE_URL_DEFAULT : "http://127.0.0.1:8000"));
+const rtok = localStorage.getItem("REFRESH_TOKEN");
     if (!rtok) { if (typeof showBanner==="function") showBanner("Sem refresh_token salvo. Faça login.", "erro"); else alert("Sem refresh_token salvo. Faça login."); return; }
 
     const b = document.querySelector("#btnRefresh"); if (b){ b.disabled=true; b.textContent="Renovando..."; }
@@ -902,7 +939,7 @@ async function doRefreshToken(){
   }
 
   async function downloadCsv({all=false}={}){
-    const base = getBase();
+        let base = "http://127.0.0.1:8000";
     const token = getToken();
     const ledgerId = getLedgerId();
     if (!ledgerId){ alert("Selecione um ledger."); return; }
@@ -998,7 +1035,7 @@ async function doRefreshToken(){
 
   function clearTableUI(){
     // limpa tbody da tabela do extrato (id usado no export CSV)
-    const tb = document.querySelector("#extratoTable tbody") || document.querySelector("#extratoTable") || null;
+    const tb = document.querySelector("#tbExtract tbody") || null;
     if (tb) tb.innerHTML = "";
     // opcional: zera badges/resumos se existirem
     ["#saldoBadge","#totalCredito","#totalDebito","#paginationInfo"].forEach(sel=>{
@@ -1021,7 +1058,7 @@ async function doRefreshToken(){
 
   function clearTableUI(){
     // tenta localizar tbody da tabela de extrato
-    const tb = document.querySelector("table tbody") || document.querySelector("tbody");
+    const tb = document.querySelector("#tbExtract tbody");
     if (tb) tb.innerHTML = "";
     // zera resumos/badges
     document.querySelectorAll("#saldoBadge,#totalCredito,#totalDebito").forEach(el=>{
@@ -1165,7 +1202,8 @@ async function doRefreshToken(){
 
     b.onclick = () => {
       try {
-        const base =
+        let base =
+    base = "http://127.0.0.1:8000";
           localStorage.getItem("BASE_URL") || (typeof BASE_URL_DEFAULT !== "undefined" ? BASE_URL_DEFAULT : "");
         const id =
           localStorage.getItem("WALLET_ID") ||
@@ -1192,3 +1230,663 @@ async function doRefreshToken(){
     addExportCsvButton();
   }
 })();
+/* ===== Rebind Exportar CSV para usar filtros ===== */
+(function () {
+  function pick(selectors) {
+    for (const s of selectors) {
+      const el = document.querySelector(s);
+      if (el) return el;
+    }
+    return null;
+  }
+  function getValue(selectors) {
+    const el = pick(selectors);
+    if (!el) return "";
+    if (el.type === "checkbox") return el.checked ? el.value || "on" : "";
+    return (el.value || "").trim();
+  }
+  function bindExportWithFilters() {
+    const btn = document.getElementById("btnExportCsv");
+    if (!btn) return;
+
+    // Ajusta rótulo pra deixar claro
+    if (!btn.dataset._exportFiltersBound) {
+      btn.textContent = "Exportar CSV (Filtros)";
+    }
+
+    btn.onclick = () => {
+      try {
+        let base =
+    base = "http://127.0.0.1:8000";
+          localStorage.getItem("BASE_URL") || (typeof BASE_URL_DEFAULT !== "undefined" ? BASE_URL_DEFAULT : "");
+        const id =
+          localStorage.getItem("WALLET_ID") ||
+          document.querySelector("#walletId")?.value ||
+          "1";
+        if (!base) throw new Error("BASE_URL não definido");
+        if (!id) throw new Error("WALLET_ID não definido");
+
+        // Tenta coletar filtros usando ids/names mais comuns
+        const start = getValue(["#dateStart", "#dataInicio", "#data_inicial", "[name='start']", "[name='data_inicio']"]);
+        const end   = getValue(["#dateEnd", "#dataFinal", "#data_final", "[name='end']", "[name='data_fim']", "[name='data_final']"]);
+        const tipo  = (getValue(["#tipo", "#type", "#filtroTipo", "[name='tipo']", "[name='type']"]) || "TODOS").toUpperCase();
+
+        const params = new URLSearchParams();
+        if (start) params.set("start", start);
+        if (end)   params.set("end", end);
+        if (tipo && ["CREDITO","DEBITO","TODOS"].includes(tipo)) params.set("tipo", tipo);
+
+        const url = `${base}/api/v1/ledger/${encodeURIComponent(id)}/export.csv` + (params.toString() ? `?${params.toString()}` : "");
+        // Dispara download
+        window.location.href = url;
+      } catch (e) {
+        console.error("[export-csv-filtros] falhou:", e);
+        alert("Falha ao gerar CSV com filtros. Veja o console para detalhes.");
+      }
+    };
+
+    btn.dataset._exportFiltersBound = "1";
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindExportWithFilters);
+  } else {
+    bindExportWithFilters();
+  }
+})();
+
+
+// === bootstrap de carga automática ===
+document.addEventListener('DOMContentLoaded', () => {
+  const run = async () => {
+    try {
+      if (typeof fetchAndRender === 'function') {
+        await fetchAndRender();
+        return;
+      }
+    } catch(e) { console.warn('[boot] fetchAndRender falhou:', e); }
+    // fallback: busca e renderiza direto
+    fetch('/api/v1/ledger/1?page=1&page_size=10')
+      .then(r => r.json())
+      .then(d => {
+        const items = Array.isArray(d) ? d : (d.items ?? []);
+        if (typeof renderTableSafe === 'function') {
+          renderTableSafe(items);
+        } else {
+          const tb = document.querySelector('#tbExtract tbody');
+          if (!tb) return console.warn('[boot] #tbExtract tbody não encontrado');
+          tb.innerHTML = items.map(it=>{
+            const id   = it.id ?? '';
+            const dt   = it.data ?? it.created_at ?? it.criado_em ?? '';
+            const tipo = it.tipo ?? it.type ?? '';
+            const desc = it.descricao ?? it.referencia ?? it.memo ?? '';
+            const val  = (it.valor ?? it.amount ?? it.value ?? 0);
+            return `<tr><td>${id}</td><td>${dt}</td><td>${tipo}</td><td>${desc}</td><td style="text-align:right">${val}</td></tr>`;
+          }).join('');
+        }
+      })
+      .catch(e => console.error('[boot] fallback fetch erro:', e));
+  };
+  run();
+});
+
+
+
+// --- handler do botão Salvar Config ---
+(() => {
+  const btn = document.querySelector('#btnSaveConfig, #salvarConfig, button[id*="save"][id*="Config"]');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const base = document.querySelector('#baseUrl')?.value?.trim();
+      const token = document.querySelector('#token')?.value?.trim();
+      const ledger = document.querySelector('#ledger')?.value?.trim();
+
+      const cfg = { base, token, ledger, savedAt: new Date().toISOString() };
+      localStorage.setItem('DILS_PAY_CONFIG', JSON.stringify(cfg));
+      console.log('💾 Config salva:', cfg);
+      alert('✅ Configuração salva com sucesso!');
+    });
+  } else {
+    console.warn('[SalvarConfig] botão não encontrado');
+  }
+})();
+
+
+// === Config Persistente (Salvar/Carregar) ===
+(function(){
+  function q(sel){ return document.querySelector(sel); }
+  function getBase(){ return (q('#baseUrl')?.value || q('[name="base_url"]')?.value || q('input[name*="base"][type="text"]')?.value || '').trim(); }
+  function getToken(){ return (q('#token')?.value || q('[name="token"]')?.value || q('input[name*="token"]')?.value || '').trim(); }
+  function getLedger(){ return (q('#ledger')?.value || q('[name="ledger"]')?.value || q('select[id*="ledger"]')?.value || '1').toString().trim(); }
+  function setVal(el,val){ if(el) el.value = val ?? ''; }
+
+  function loadConfig(){
+    try{
+      const raw = localStorage.getItem('DILS_PAY_CONFIG');
+      if(!raw) return;
+      const cfg = JSON.parse(raw);
+      setVal(q('#baseUrl') || q('[name="base_url"]') || q('input[name*="base"][type="text"]'), cfg.base);
+      setVal(q('#token') || q('[name="token"]') || q('input[name*="token"]'), cfg.token);
+      setVal(q('#ledger') || q('[name="ledger"]') || q('select[id*="ledger"]'), cfg.ledger);
+      console.log('⚙️ Config carregada do localStorage.');
+    }catch(e){ console.warn('[config] load falhou:', e); }
+  }
+
+  function saveConfig(){
+    const cfg = { base: getBase(), token: getToken(), ledger: getLedger(), savedAt: new Date().toISOString() };
+    localStorage.setItem('DILS_PAY_CONFIG', JSON.stringify(cfg));
+    try{ alert('✅ Configuração salva.'); }catch(e){}
+    console.log('💾 Config salva:', cfg);
+  }
+
+  // Delegação: clica no botão com id ou texto "Salvar Config"
+  document.addEventListener('click', (ev) => { /*capture*/
+    const el = ev.target.closest('#btnSaveConfig, button');
+    if(!el) return;
+    const txt = (el.textContent || '').toLowerCase();
+    if(el.id === 'btnSaveConfig' || txt.includes('salvar config')){
+      ev.preventDefault();
+      saveConfig();
+    }
+  });
+
+  // Carrega na abertura
+  document.addEventListener('DOMContentLoaded', loadConfig);
+})();
+
+
+// === Pagination Controller (Prev/Next) ===
+(function(){
+  if (window.dilsPager) return; // idempotente
+
+  const q  = (s)=>document.querySelector(s);
+  const qq = (s)=>Array.from(document.querySelectorAll(s));
+
+  function getCfg(){
+    let base = "http://127.0.0.1:8000";
+    let token = "";
+    let ledger = "1";
+    try {
+      const saved = JSON.parse(localStorage.getItem("DILS_PAY_CONFIG")||"{}");
+      base   = saved.base   || q("#baseUrl")?.value?.trim() || base;
+      token  = saved.token  || q("#token")?.value?.trim()   || "";
+      ledger = saved.ledger || q("#ledger")?.value?.trim()  || (localStorage.getItem("WALLET_ID")||"1");
+    } catch(e){}
+    return { base, token, ledger: String(ledger||"1") };
+  }
+
+  function norm(data){
+    try { return Array.isArray(data) ? data : (data?.items ?? []); }
+    catch(e){ return []; }
+  }
+
+  const STATE = { page: 1, pageSize: 10, lastCount: 0 };
+
+  function updateUI(){
+  const info = document.querySelector("#pageInfo");
+  const bPrev = document.querySelector("#btnPrev, #prev");
+  const bNext = document.querySelector("#btnNext, #next");
+  if (info) {
+    const tail = (STATE.hasNext === false) ? ` de ${STATE.page}` : "";
+    info.textContent = `Pág. ${STATE.page}${tail}`;
+  }
+  if (bPrev) bPrev.disabled = (STATE.page <= 1);
+  if (bNext) bNext.disabled = (STATE.hasNext === false);
+}`;
+    const bPrev = q("#btnPrev"), bNext = q("#btnNext");
+    if (bPrev) bPrev.disabled = (STATE.page <= 1);
+    if (bNext) bNext.disabled = false;  // não bloqueia Next de forma precoce // sem total, heurística
+  }
+
+  async function fetchAndRenderPage(pageArg){
+  const __action = pageArg;
+    if (typeof pageArg === "number") STATE.page = Math.max(1, pageArg);
+    if (pageArg === "prev") STATE.page = Math.max(1, STATE.page - 1);
+    if (pageArg === "next") STATE.page = STATE.page + 1;
+
+    const { base, token, ledger } = getCfg();
+    const url = `${base.replace(/\/$/,'')}/api/v1/ledger/${encodeURIComponent(ledger)}?page=${STATE.page}&page_size=${STATE.pageSize}`;
+
+    const headers = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+
+    const res = await fetch(url, { headers });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const items = norm(data);
+
+    STATE.lastCount = items.length;
+    if (__action === 'next' && items.length === 0) {
+      STATE.page = Math.max(1, STATE.page - 1);
+      const bNext = document.querySelector('#btnNext'); if (bNext) bNext.disabled = true;
+      const info = document.querySelector('#pageInfo'); if (info) info.textContent = `Página ${STATE.page}`;
+      return; // não renderiza vazio
+    }
+    updateUI();
+
+    // checa se há próxima página e atualiza UI
+    STATE.hasNext = await __peekHasNext(getCfg, STATE);
+    updateUI();
+
+    if (typeof renderTableSafe === "function") return renderTableSafe(items);
+    if (typeof renderTable === "function")     return renderTable(items);
+
+    // fallback mínimo
+    const tb = q("#tbExtract tbody");
+    if (!tb) return console.warn("[pager] #tbExtract tbody não encontrado");
+    tb.innerHTML = items.map(it=>{
+      const id   = it.id ?? "";
+      const dt   = it.data ?? it.created_at ?? it.criado_em ?? "";
+      const tipo = it.tipo ?? it.type ?? "";
+      const desc = it.descricao ?? it.referencia ?? it.memo ?? "";
+      const val  = (it.valor ?? it.amount ?? it.value ?? 0);
+      return `<tr><td>${id}</td><td>${dt}</td><td>${tipo}</td><td>${desc}</td><td style="text-align:right">${val}</td></tr>`;
+    }).join("");
+  }
+
+  function wire(){
+    const bPrev = q("#btnPrev"), bNext = q("#btnNext");
+    if (bPrev && !bPrev.__wired){
+      bPrev.addEventListener("click", ()=>fetchAndRenderPage("prev"));
+      bPrev.__wired = true;
+    }
+    if (bNext && !bNext.__wired){
+      bNext.addEventListener("click", ()=>fetchAndRenderPage("next"));
+      bNext.__wired = true;
+    }
+    updateUI();
+  }
+
+  // expõe API global
+  window.dilsPager = { state: STATE, fetch: fetchAndRenderPage, wire };
+
+  // auto-wire on DOM ready
+  document.addEventListener("DOMContentLoaded", () => {
+    wire();
+    // se já existir um bootstrap antigo chamando fetchAndRender(), deixa rolar.
+    // Senão, carregamos a primeira página aqui:
+    setTimeout(()=>fetchAndRenderPage(1), 0);
+  });
+})();
+
+
+
+// --- delegated clicks for Prev/Next ---
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('#btnPrev, #btnNext');
+  if (!el) return;
+  ev.preventDefault();
+  if (!window.dilsPager || !window.dilsPager.fetch) return;
+  if (el.id === 'btnPrev') return window.dilsPager.fetch('prev');
+  if (el.id === 'btnNext') return window.dilsPager.fetch('next');
+});
+
+
+
+// --- pager selftest (roda 1x) ---
+document.addEventListener('DOMContentLoaded', () => {
+  try {
+    if (localStorage.getItem('PAGER_SELFTEST_DONE') === '1') return;
+    localStorage.setItem('PAGER_SELFTEST_DONE', '1');
+    setTimeout(()=>window.dilsPager?.fetch?.('next'), 500);
+    setTimeout(()=>window.dilsPager?.fetch?.('prev'), 1400);
+  } catch(_) {}
+});
+
+
+
+// --- delegated clicks by text (Anterior/Próxima) ---
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('button,a,div,span');
+  if (!el) return;
+  const txt = (el.textContent||'').trim().toLowerCase();
+  if (txt.startsWith('anterior')) {
+    ev.preventDefault();
+    return window.dilsPager?.fetch?.('prev');
+  }
+  if (txt.startsWith('próxima') || txt.startsWith('proxima')) {
+    ev.preventDefault();
+    return window.dilsPager?.fetch?.('next');
+  }
+});
+
+
+// capture já aplicado via Service Worker mental 😎
+
+
+// --- hard-wire Prev/Next by IDs ---
+(function(){
+  function w(sel, action){
+    const el = document.querySelector(sel);
+    if (!el || el.__wiredNav) return;
+    el.addEventListener('click', (e)=>{
+      e.preventDefault(); e.stopPropagation();
+      window.dilsPager?.fetch?.(action);
+    });
+    el.__wiredNav = true;
+  }
+  function wireAll(){
+    w('#btnPrev','prev'); w('#btnNext','next');
+    w('#prev','prev');    w('#next','next');
+  }
+  document.addEventListener('DOMContentLoaded', wireAll);
+  // tenta novamente após possíveis renderizações tardias
+  setTimeout(wireAll, 500);
+  setTimeout(wireAll, 1500);
+})();
+
+
+
+// --- hard enable nav buttons & style ---
+document.addEventListener('DOMContentLoaded', () => {
+  ['#prev','#next','#btnPrev','#btnNext'].forEach(sel=>{
+    const el = document.querySelector(sel);
+    if (!el) return;
+    try {
+      el.type = 'button';
+      el.disabled = false;              // não deixa travado
+      el.style.cursor = 'pointer';
+    } catch(_) {}
+  });
+});
+
+// --- hasNext peek & pageInfo ---
+async function __peekHasNext(getCfg, STATE){
+  try{
+    const { base, token, ledger } = getCfg();
+    const url = `${base.replace(/\/$/,'')}/api/v1/ledger/${encodeURIComponent(ledger)}?page=${STATE.page+1}&page_size=${STATE.pageSize}`;
+    const headers = {}; if (token) headers["Authorization"] = `Bearer ${token}`;
+    const r = await fetch(url, { headers });
+    if (!r.ok) return false;
+    const d = await r.json();
+    const items = Array.isArray(d) ? d : (d?.items ?? []);
+    return items.length > 0;
+  }catch(_){ return false; }
+}
+
+// === FALLBACK: render mínimo da página 1 ===
+(function(){
+  if (window.__fallbackExtractOK) return; window.__fallbackExtractOK = true;
+
+  function q(s){ return document.querySelector(s); }
+  function getCfg(){
+    let base = "http://127.0.0.1:8000", ledger = "1", token = "";
+    try {
+      const saved = JSON.parse(localStorage.getItem("DILS_PAY_CONFIG")||"{}");
+      base   = (saved.base||base).replace(/\/$/,'');
+      ledger = String(saved.ledger||"1");
+      token  = saved.token||"";
+    } catch(_) {}
+    return { base, ledger, token };
+  }
+  function normalize(d){ try { return Array.isArray(d)? d : (d.items||[]); } catch(_) { return []; } }
+
+  async function loadAndRender(){
+    const { base, ledger, token } = getCfg();
+    const url = `${base}/api/v1/ledger/${encodeURIComponent(ledger)}?page=1&page_size=10`;
+    const headers = {}; if (token) headers.Authorization = `Bearer ${token}`;
+
+    let items = [];
+    try {
+      const r = await fetch(url, { headers });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const data = await r.json();
+      items = normalize(data);
+    } catch(e){
+      console.warn("[fallback] fetch falhou:", e);
+    }
+
+    const tb = q("#tbExtract tbody") || (function(){
+      const t = q("#tbExtract") || document.createElement("table");
+      if (!t.id) t.id = "tbExtract";
+      if (!t.tBodies.length) t.appendChild(document.createElement("tbody"));
+      document.body.appendChild(t);
+      return t.tBodies[0];
+    })();
+
+    tb.innerHTML = items.map(it=>{
+      const id   = it.id ?? "";
+      const dt   = it.data ?? it.created_at ?? it.criado_em ?? "";
+      const tipo = it.tipo ?? it.type ?? "";
+      const desc = it.descricao ?? it.referencia ?? it.memo ?? "";
+      const val  = (it.valor ?? it.amount ?? it.value ?? 0);
+      return `<tr><td>${id}</td><td>${dt}</td><td>${tipo}</td><td>${desc}</td><td style="text-align:right">${val}</td></tr>`;
+    }).join("");
+
+    console.log(`[fallback] renderizou ${items.length} itens na página 1`);
+  }
+
+  // roda na abertura; NÃO interfere em outros scripts
+  document.addEventListener("DOMContentLoaded", ()=> setTimeout(loadAndRender, 0));
+})();
+
+// === NormFix + SafeRender: aceita array OU {items:[]} e preenche #tbExtract se estiver vazio ===
+(function(){
+  if (window.__NormFixSafeRender) return; window.__NormFixSafeRender = true;
+
+  const $ = (s)=>document.querySelector(s);
+
+  function getCfg(){
+    let base="http://127.0.0.1:8000", ledger="1", token="";
+    try{ const c=JSON.parse(localStorage.getItem("DILS_PAY_CONFIG")||"{}");
+         base=(c.base||base).replace(/\/$/,''); ledger=String(c.ledger||"1"); token=c.token||""; }catch(_){}
+    return {base, ledger, token};
+  }
+
+  function normalize(data){
+    return Array.isArray(data) ? data : (data?.items ?? []);
+  }
+
+  function renderFallback(items){
+    // usa renderTableSafe/renderTable se existirem; senão, render mínimo
+    if (typeof renderTableSafe === "function") return renderTableSafe(items);
+    if (typeof renderTable     === "function") return renderTable(items);
+
+    let t = $("#tbExtract"); if (!t){
+      t = document.createElement("table");
+      t.id = "tbExtract"; t.className = "table table-striped";
+      t.innerHTML = '<thead><tr><th>ID</th><th>Data</th><th>Tipo</th><th>Descrição</th><th style="text-align:right">Valor</th></tr></thead><tbody></tbody>';
+      document.body.prepend(t);
+    }
+    const tb = t.tBodies[0] || t.appendChild(document.createElement("tbody"));
+    tb.innerHTML = items.map(it=>{
+      const id=it.id??"", dt=it.data??it.created_at??it.criado_em??"",
+            tp=it.tipo??it.type??"", ds=it.descricao??it.referencia??it.memo??"",
+            vl=(it.valor??it.amount??it.value??0);
+      return `<tr><td>${id}</td><td>${dt}</td><td>${tp}</td><td>${ds}</td><td style="text-align:right">${vl}</td></tr>`;
+    }).join("");
+  }
+
+  async function loadPage1IfEmpty(){
+    // Se já tem linhas renderizadas, não faz nada.
+    const tb = $("#tbExtract tbody");
+    if (tb && tb.rows && tb.rows.length > 0) return;
+
+    const {base, ledger, token} = getCfg();
+    const url = `${base}/api/v1/ledger/${encodeURIComponent(ledger)}?page=1&page_size=10`;
+    const headers = {}; if (token) headers.Authorization = `Bearer ${token}`;
+    try{
+      const r = await fetch(url, {headers});
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const data = await r.json();
+      const items = normalize(data);
+      renderFallback(items);
+      console.log(`[NormFix] renderizou ${items.length} itens na página 1`);
+    }catch(e){
+      console.warn("[NormFix] fetch falhou:", e);
+    }
+  }
+
+  // Hook leve no onload: tenta preencher se a UI estiver vazia
+  document.addEventListener("DOMContentLoaded", ()=> { setTimeout(loadPage1IfEmpty, 0); });
+
+  // expõe utils (opcional)
+  window.__normalizeLedgerData = normalize;
+})();
+
+
+/* ==================== Função gerarPix (usa query string) ==================== */
+async function gerarPix(userId, valor) {
+  try {
+    const qs = new URLSearchParams({
+      user_id: String(userId),
+      valor: String(valor)
+    });
+
+    const resp = await fetch(`${BASE_URL}/api/v1/pix/invoices?${qs.toString()}`, {
+      method: "POST",
+      headers: authHeaders()
+    });
+
+    if (!resp.ok) {
+      const txt = await resp.text().catch(()=>'');
+      throw new Error(\`Erro ao gerar PIX: \${resp.status} \${txt}\`);
+    }
+
+    const data = await resp.json();
+    console.log("[DilsPay] PIX criado:", data);
+
+    // garante container na página
+    let out = document.querySelector("#pixOutput");
+    if (!out) {
+      out = document.createElement("div");
+      out.id = "pixOutput";
+      out.style.cssText = "margin-top:12px;padding:10px;border:1px dashed #888;border-radius:10px;";
+      document.body.appendChild(out);
+    }
+
+    out.innerHTML = `
+      <p><b>PIX Gerado!</b></p>
+      <p>TXID: <code>${data.txid}</code></p>
+      <p>Valor: R$ ${Number(data.valor).toFixed(2)}</p>
+      <p>Status: ${data.status}</p>
+    `;
+    return data;
+  } catch (err) {
+    console.error("[gerarPix] falhou:", err);
+    alert("Falha ao gerar PIX, veja o console.");
+  }
+}
+
+// Garante que a função esteja no escopo global
+window.gerarPix = gerarPix;
+
+// Botão DEV para testar gerarPix sem console
+(() => {
+  if (document.getElementById('btnPixDev')) return;
+  const b = document.createElement('button');
+  b.id = 'btnPixDev';
+  b.textContent = 'Gerar PIX (R$12,50)';
+  Object.assign(b.style, {
+    position: 'fixed', right: '12px', bottom: '12px', zIndex: 9999,
+    padding: '10px 14px', borderRadius: '10px',
+    border: '0', cursor: 'pointer', background: '#00c851', color: '#fff'
+  });
+  b.onclick = () => gerarPix(1, 12.50);
+  document.addEventListener('DOMContentLoaded', () => document.body.appendChild(b));
+})();
+
+/* ==================== Helpers PIX ==================== */
+// Tenta extrair payload do JSON, aceitando vários nomes de campo
+function _pickPixPayload(d) {
+  return d?.qrcode_payload || d?.payload || d?.emv || d?.copia_cola || d?.copiaECola || null;
+}
+
+// Busca payload em endpoints comuns, se não veio no POST
+async function fetchPixPayload({ id, txid }) {
+  const headers = authHeaders();
+  // 1) GET /api/v1/pix/invoices/{id}
+  if (id) {
+    try {
+      const r1 = await fetch(`${BASE_URL}/api/v1/pix/invoices/${id}`, { headers });
+      if (r1.ok) {
+        const d1 = await r1.json();
+        const p1 = _pickPixPayload(d1);
+        if (p1) return p1;
+      }
+    } catch (_) {}
+    // 2) GET /api/v1/pix/invoices/${id}/payload
+    try {
+      const r2 = await fetch(`${BASE_URL}/api/v1/pix/invoices/${id}/payload`, { headers });
+      if (r2.ok) {
+        const t = await r2.text();
+        if (t && t.length > 20) return t;
+      }
+    } catch (_) {}
+  }
+  // 3) GET /api/v1/pix/invoices/txid/{txid}
+  if (txid) {
+    try {
+      const r3 = await fetch(`${BASE_URL}/api/v1/pix/invoices/txid/${txid}`, { headers });
+      if (r3.ok) {
+        const d3 = await r3.json();
+        const p3 = _pickPixPayload(d3);
+        if (p3) return p3;
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+// Renderiza UI com copia-e-cola + QR
+function renderPixUI({ txid, valor, status, payload }) {
+  let out = document.querySelector("#pixOutput");
+  if (!out) {
+    out = document.createElement("div");
+    out.id = "pixOutput";
+    out.style.cssText = "margin-top:12px;padding:12px;border:1px dashed #888;border-radius:12px;display:grid;gap:8px;max-width:520px";
+    document.body.appendChild(out);
+  }
+  out.innerHTML = `
+    <div><b>PIX Gerado</b></div>
+    <div>TXID: <code>${txid || "-"}</code></div>
+    <div>Valor: R$ ${Number(valor ?? 0).toFixed(2)}</div>
+    <div>Status: ${status || "-"}</div>
+    <div id="pixCopyWrap" style="display:${payload ? 'grid':'none'};gap:6px">
+      <textarea id="pixPayload" rows="4" style="width:100%;font-family:monospace">${payload ?? ''}</textarea>
+      <div style="display:flex;gap:8px">
+        <button id="btnCopy" style="padding:8px 10px;border-radius:8px;cursor:pointer">Copiar “copia-e-cola”</button>
+        <button id="btnSel"  style="padding:8px 10px;border-radius:8px;cursor:pointer">Selecionar</button>
+      </div>
+    </div>
+    <div id="qrBox" style="display:${payload ? 'block':'none'}">
+      <div id="qrcode" style="width:256px;height:256px"></div>
+    </div>
+  `;
+  // ações copiar/selecionar
+  const ta = out.querySelector("#pixPayload");
+  out.querySelector("#btnCopy")?.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(ta.value); alert("Copia-e-cola copiado!"); }
+    catch { ta.select(); document.execCommand("copy"); alert("Copia-e-cola copiado!"); }
+  });
+  out.querySelector("#btnSel")?.addEventListener("click", () => ta.select());
+
+  // QR se tiver lib carregada
+  if (payload && typeof QRCode !== "undefined") {
+    const q = out.querySelector("#qrcode");
+    q.innerHTML = "";
+    new QRCode(q, { text: payload, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M });
+  }
+}
+
+/* ==================== Hook na gerarPix para renderizar UI ==================== */
+const __orig_gerarPix = typeof gerarPix === "function" ? gerarPix : null;
+if (__orig_gerarPix) {
+  gerarPix = async function(userId, valor) {
+    const data = await __orig_gerarPix(userId, valor);
+    if (!data) return;
+
+    // tenta payload no retorno
+    let payload = _pickPixPayload(data);
+
+    // se não vier, tenta buscar
+    if (!payload) {
+      try { payload = await fetchPixPayload({ id: data.id, txid: data.txid }); } catch (_) {}
+    }
+
+    renderPixUI({ txid: data.txid, valor: data.valor, status: data.status, payload });
+    return data;
+  };
+  // garante global
+  window.gerarPix = gerarPix;
+}

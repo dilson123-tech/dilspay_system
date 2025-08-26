@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Carteiras</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/style.css?v=66">
+</head>
+<body>
+  <div class="container">
+    <h1>Carteiras</h1>
+    <div class="row">
+      <div class="actions">
+        <button id="btnReload" class="btn btn-primary">Atualizar</button>
+      </div>
+    </div>
+
+    <div id="banner" class="banner" style="display:none"></div>
+
+    <div class="card" style="margin-top:12px">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nome</th>
+            <th>Saldo</th>
+            <th>Moeda</th>
+          </tr>
+        </thead>
+        <tbody id="tbWallets"></tbody>
+      </table>
+      <div class="footer">Total carteiras: <span id="totalCount">0</span></div>
+    </div>
+
+    <div style="margin-top:12px">
+      <a class="pill" href="/static/extrato.html">← Voltar ao Extrato</a>
+    </div>
+  </div>
+
+  <script src="/static/wallets.js?v=2" defer></script>
+<script>(()=>{const tb=document.querySelector("#tbWallets");if(!tb)return;for(const tr of tb.querySelectorAll("tr")){const id=tr.querySelector("td")?.textContent?.trim();if(!id)continue;tr.style.cursor="pointer";tr.title="Ir para Extrato da carteira #"+id;tr.onclick=()=>{localStorage.setItem("WALLET_ID",id);window.location.href="/";};}})();</script>
+</body>
+</html>

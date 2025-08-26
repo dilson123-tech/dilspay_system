@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Labs DilsPay</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 24px; }
+  .card { border: 1px solid #ddd; border-radius: 12px; padding: 16px; max-width: 560px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  button { padding: 10px 14px; border-radius: 10px; border: 1px solid #ccc; cursor: pointer; }
+  input { padding: 8px 10px; border-radius: 8px; border: 1px solid #ccc; flex: 1; }
+  .ok { color: green; font-weight: bold; }
+  .err { color: maroon; font-weight: bold; white-space: pre-wrap; }
+  .muted { opacity: .7; font-size: .92rem; }
+</style>
+</head>
+<body>
+<h1>Labs DilsPay</h1>
+<div class="card">
+  <div class="row">
+    <label for="baseUrl">BASE_URL</label>
+    <input id="baseUrl" placeholder="http://127.0.0.1:8000">
+    <button id="saveBase">Salvar</button>
+  </div>
+
+  <div class="row">
+    <button id="btnTest">Testar Conexao (/health)</button>
+    <span id="status" class="muted">Aguardando...</span>
+  </div>
+
+  <div class="row">
+    <code class="muted">Flag testarConexaoNova:</code>
+    <button id="on">Ligar</button>
+    <button id="off">Desligar</button>
+    <span id="ffVal" class="muted"></span>
+  </div>
+</div>
+
+<script type="module">
+  import { api } from './api.js';
+  import { FF } from './featureFlags.js';
+
+  const base = document.querySelector('#baseUrl');
+  const save = document.querySelector('#saveBase');
+  const btn  = document.querySelector('#btnTest');
+  const out  = document.querySelector('#status');
+  const on   = document.querySelector('#on');
+  const off  = document.querySelector('#off');
+  const ffv  = document.querySelector('#ffVal');
+
+  // BASE_URL boot (ASCII only)
+  const saved = localStorage.getItem('BASE_URL') || 'http://127.0.0.1:8000';
+  base.value = saved;
+  save.onclick = () => {
+    localStorage.setItem('BASE_URL', base.value.trim());
+    out.textContent = 'BASE_URL salva';
+    out.className = 'ok';
+  };
+
+  // flags
+  function refreshFF(){ ffv.textContent = String(window.getFF && window.getFF('testarConexaoNova')); }
+  on.onclick = function(){ window.setFF && window.setFF('testarConexaoNova', true); refreshFF(); };
+  off.onclick = function(){ window.setFF && window.setFF('testarConexaoNova', false); refreshFF(); };
+  refreshFF();
+
+  // acao
+  btn.onclick = async function(){
+    try {
+      if (!(window.getFF && window.getFF('testarConexaoNova'))) {
+        out.textContent = 'Flag OFF - ligue a flag para testar.';
+        out.className = 'muted';
+        return;
+      }
+      out.textContent = 'Testando...';
+      out.className = 'muted';
+      const data = await api('/api/v1/ledger/1');
+      var payload = (typeof data === 'string') ? data : JSON.stringify(data);
+      out.textContent = 'OK: ' + payload;
+      out.className = 'ok';
+    } catch (e) {
+      out.textContent = (e && e.message) ? e.message : String(e);
+      out.className = 'err';
+    }
+  };
+</script>
+<div class="card">
+  <div class="row">
+    <button id="btnToken">Token Dev</button>
+    <span id="tokStatus" class="muted">Aguardando...</span>
+  </div>
+</div>
+<script type="module">
+  import { api } from "./api.js";
+  (function(){
+    const btn=document.querySelector("#btnToken");
+    const out=document.querySelector("#tokStatus");
+    if(btn) btn.onclick=async()=>{
+      try{
+        const data=await api('/api/v1/login/dev', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({}) });
+        const tok=(data && (data.access_token||data.token||data));
+        if(typeof tok==="string") localStorage.setItem("TOKEN", tok);
+        else if(tok && tok.access_token) localStorage.setItem("TOKEN", tok.access_token);
+        else if(tok && tok.token) localStorage.setItem("TOKEN", tok.token);
+        out.textContent="OK: token recebido";
+        out.className="ok";
+      }catch(e){
+        out.textContent=(e&&e.message)?e.message:String(e);
+        out.className="err";
+      }
+    };
+  })();
+</script>
+<div class="card">
+  <div class="row">
+    <button id="btnSaveCfg">Salvar Config</button>
+    <span id="cfgStatus" class="muted">Aguardando...</span>
+  </div>
+</div>
+<script type="module">
+  (function(){
+    const btn=document.querySelector("#btnSaveCfg");
+    const out=document.querySelector("#cfgStatus");
+    if(btn) btn.onclick=()=>{
+      try{
+        const cfg={
+          base: localStorage.getItem("BASE_URL")||"",
+          token: localStorage.getItem("TOKEN")||"",
+          ledger: localStorage.getItem("WALLET_ID")||""
+        };
+        localStorage.setItem("DILS_PAY_CONFIG", JSON.stringify(cfg));
+        out.textContent="OK: config salva";
+        out.className="ok";
+      }catch(e){
+        out.textContent=(e&&e.message)?e.message:String(e);
+        out.className="err";
+      }
+    };
+  })();
+</script>
+</body>
+</html>
+<div class="card">
+  <div class="row">
+    <button id="btnCsv">Exportar CSV</button>
+    <span id="csvStatus" class="muted">Aguardando...</span>
+  </div>
+</div>
+
+<script type="module">
+  import { api } from './api.js';
+
+  function esc(v) {
+    const s = String(v == null ? '' : v);
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+
+  async function fetchItems() {
+    const data = await api('/api/v1/ledger/1');
+    if (Array.isArray(data)) return data;
+    if (data && Array.isArray(data.items)) return data.items;
+    return [];
+  }
+
+  async function exportCsv() {
+    const out = document.querySelector('#csvStatus');
+    try {
+      out.textContent = 'Gerando...'; out.className = 'muted';
+      const rows = await fetchItems();
+      const header = ['id','data','tipo','descricao','valor'];
+      const lines = [header.join(',')];
+      for (const r of rows) {
+        const id   = (r.id ?? r.txid ?? '');
+        const data = (r.data ?? r.created_at ?? r.criado_em ?? '');
+        const tipo = (r.tipo ?? r.type ?? '');
+        const desc = (r.descricao ?? r.referencia ?? r.memo ?? '');
+        const val  = (r.valor ?? r.amount ?? r.value ?? '');
+        lines.push([id, data, tipo, desc, val].map(esc).join(','));
+      }
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url  = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'extrato.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      out.textContent = 'OK: CSV baixado'; out.className = 'ok';
+    } catch (e) {
+      out.textContent = (e && e.message) ? e.message : String(e);
+      out.className = 'err';
+    }
+  }
+
+  (function () {
+    const b = document.querySelector('#btnCsv');
+    if (b) b.onclick = exportCsv;
+  })();
+</script>
