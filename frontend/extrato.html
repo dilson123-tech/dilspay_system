@@ -120,5 +120,49 @@
   })();
   </script>
   </div>
+
+  <script src="/static/extrato.js"></script>
+
+  <!-- CSV quick actions (safe fallback) -->
+  <div id="csvQuickLinks" style="margin:12px 0; display:flex; gap:8px; flex-wrap:wrap">
+    <a href="/api/v1/ledger/1/export.csv" download class="btn" data-action="csv-all"
+       style="padding:8px 12px; border-radius:8px; background:#0ea5e9; color:white; text-decoration:none">
+       Baixar CSV (tudo)
+    </a>
+    <a href="/api/v1/ledger/1/csv" download class="btn" data-action="csv-page"
+       style="padding:8px 12px; border-radius:8px; background:#10b981; color:white; text-decoration:none">
+       Baixar CSV
+    </a>
+  </div>
+
+
+  <script id="csvDynamicLinks">
+    (function(){
+      function getWalletId(){
+        var el = document.querySelector('#walletId, [name=wallet_id], [name=walletId]');
+        var v = el ? (el.value || el.getAttribute('value')) : '';
+        if(!v){
+          var nums = Array.from(document.querySelectorAll('input[type=number]'));
+          if (nums.length) v = nums[0].value || nums[0].getAttribute('value') || '1';
+        }
+        v = String(v || '1').trim();
+        return (/^\d+$/.test(v) ? v : '1');
+      }
+      function updateCsvHrefs(){
+        var id = getWalletId();
+        var aAll  = document.querySelector('#csvQuickLinks [data-action="csv-all"]');
+        var aPage = document.querySelector('#csvQuickLinks [data-action="csv-page"]');
+        if (aAll)  aAll.href  = "/api/v1/ledger/" + id + "/export.csv";
+        if (aPage) aPage.href = "/api/v1/ledger/" + id + "/csv";
+      }
+      document.addEventListener('input', function(ev){
+        if (ev.target && (ev.target.id==='walletId' || ev.target.name==='wallet_id' || ev.target.name==='walletId' || ev.target.type==='number')) {
+          updateCsvHrefs();
+        }
+      });
+      document.addEventListener('DOMContentLoaded', updateCsvHrefs);
+    })();
+  </script>
+
 </body>
 </html>

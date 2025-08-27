@@ -347,7 +347,7 @@ async function openCsv(scope){ // 'all' | 'page'
     qs.set('page_size', String(state.pageSize));
   }
 
-  const url = `${base}/api/v1/ledger/${ledgerId}/csv?${qs.toString()}`;
+  const url = `${base}/api/v1/ledger/${ledgerId}/export.csv?${qs.toString()}`;
   try{
     const r = await fetch(url, { headers: { /* Authorization já vai pelo patch */ }});
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -945,7 +945,7 @@ const rtok = localStorage.getItem("REFRESH_TOKEN");
     if (!ledgerId){ alert("Selecione um ledger."); return; }
 
     // monta URL
-    const path = `${base}/api/v1/ledger/${ledgerId}/csv`;
+    const path = `${base}/api/v1/ledger/${ledgerId}/export.csv`;
     const qs = new URLSearchParams(getFiltersQS()); // já vem com start/end/tipo/order
     if (all){ qs.set("page_size","1000000"); qs.set("page","1"); } // força tudo
     const url = `${path}?${qs.toString()}`;
@@ -1890,3 +1890,30 @@ if (__orig_gerarPix) {
   // garante global
   window.gerarPix = gerarPix;
 }
+
+// /* auto-add CSV buttons */ (modo seguro)
+document.addEventListener("DOMContentLoaded", function(){
+  const hasAll  = document.querySelector('[data-action="csv-all"]');
+  const hasPage = document.querySelector('[data-action="csv-page"]');
+  if (!hasAll || !hasPage){
+    const host = document.querySelector("#toolbar, .toolbar, #controls, .controls") || document.body;
+    const wrap = document.createElement("div");
+    wrap.style.margin = "8px 0";
+    if (!hasPage){
+      const b1 = document.createElement("button");
+      b1.textContent = "Baixar CSV";
+      b1.setAttribute("data-action","csv-page");
+      b1.id = "btnCsvPagina";
+      b1.style.marginRight = "8px";
+      wrap.appendChild(b1);
+    }
+    if (!hasAll){
+      const b2 = document.createElement("button");
+      b2.textContent = "Baixar CSV (tudo)";
+      b2.setAttribute("data-action","csv-all");
+      b2.id = "btnCsvTudo";
+      wrap.appendChild(b2);
+    }
+    host.appendChild(wrap);
+  }
+});
