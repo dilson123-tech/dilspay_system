@@ -1,74 +1,48 @@
-# backend/app/core/security.py
-from __future__ import annotations
-
-import os
 from datetime import datetime, timedelta, timezone
-UTC = timezone.utc
+import os
+from typing import Any, Optional
 
-import jwt  # PyJWT
+from jose import jwt, JWTError
 from passlib.context import CryptContext
 
-# -------------------- Config via ENV --------------------
-ALGORITHM = os.getenv("ALGORITHM", "HS256")
+# ---- Config ----
+_pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-change-me")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
+def _getenv(name: str, default: Optional[str] = None) -> str:
+    v = os.getenv(name, default)
+    if v is None:
+        raise RuntimeError(f"Missing required env var: {name}")
+    return v
 
-# Refresh usa outra chave (pode ser igual em dev)
-REFRESH_SECRET_KEY = os.getenv("REFRESH_SECRET_KEY", SECRET_KEY)
-REFRESH_TOKEN_EXPIRE_MINUTES = int(os.getenv("REFRESH_TOKEN_EXPIRE_MINUTES", "43200"))  # 30 dias
+def _jwt_conf() -> tuple[str, str, int]:
+    secret = _getenv("JWT_SECRET_KEY")
+    alg = _getenv("JWT_ALGORITHM", "HS256")
+    expires = int(_getenv("JWT_EXPIRES_MINUTES", "60"))
+    return secret, alg, expires
 
-# -------------------- Password hashing --------------------
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
+# ---- Password Hashing ----
+def hash_password(plain: str) -> str:
+    return _pwd_ctx.hash(plain)
 
 def verify_password(plain: str, hashed: str) -> bool:
-    return pwd_context.verify(plain, hashed)
+    return _pwd_ctx.verify(plain, hashed)
 
-
-def hash_password(plain: str) -> str:
-    return pwd_context.hash(plain)
-
-
-# -------------------- JWT helpers --------------------
-def _now() -> datetime:
-    return datetime.now(UTC)
-
-
-def create_access_token(*, sub: str, extra: dict | None = None, minutes: int | None = None) -> str:
-    """Gera Access Token (type=access). `minutes` sobrescreve o default se passado."""
-    now = _now()
-    exp_min = minutes if minutes is not None else ACCESS_TOKEN_EXPIRE_MINUTES
-    payload = {
-        "sub": sub,
-        "type": "access",
+# ---- JWT ----
+def create_access_token(subject: str | int, extra: Optional[dict[str, Any]] = None) -> str:
+    secret, alg, expires = _jwt_conf()
+    now = datetime.now(timezone.utc)
+    payload: dict[str, Any] = {
+        "sub": str(subject),
         "iat": int(now.timestamp()),
-        "exp": int((now + timedelta(minutes=exp_min)).timestamp()),
+        "exp": int((now + timedelta(minutes=expires)).timestamp()),
+        "nbf": int(now.timestamp()),
+        **(extra or {}),
     }
-    if extra:
-        payload.update(extra)
-    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    return jwt.encode(payload, secret, algorithm=alg)
 
-
-def create_refresh_token(*, sub: str, extra: dict | None = None, minutes: int | None = None) -> str:
-    """Gera Refresh Token (type=refresh)."""
-    now = _now()
-    exp_min = minutes if minutes is not None else REFRESH_TOKEN_EXPIRE_MINUTES
-    payload = {
-        "sub": sub,
-        "type": "refresh",
-        "iat": int(now.timestamp()),
-        "exp": int((now + timedelta(minutes=exp_min)).timestamp()),
-    }
-    if extra:
-        payload.update(extra)
-    return jwt.encode(payload, REFRESH_SECRET_KEY, algorithm=ALGORITHM)
-
-
-def decode_token(token: str, *, expect: str = "access") -> dict:
-    """Decodifica e valida tipo do token ('access' ou 'refresh')."""
-    key = REFRESH_SECRET_KEY if expect == "refresh" else SECRET_KEY
-    data = jwt.decode(token, key, algorithms=[ALGORITHM])
-    if data.get("type") != expect:
-        raise jwt.InvalidTokenError("wrong token type")
-    return data
+def decode_token(token: str) -> dict[str, Any]:
+    secret, alg, _ = _jwt_conf()
+    try:
+        return jwt.decode(token, secret, algorithms=[alg])
+    except JWTError as e:
+        raise ValueError(f"Invalid token: {e}") from e

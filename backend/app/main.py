@@ -1,10 +1,13 @@
 from __future__ import annotations
+from dotenv import load_dotenv
+load_dotenv()
 
 import os
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from fastapi import FastAPI
+from app.api.v1 import auth as auth_router
 from app.database.session import engine
 from app.database.base_class import Base
 from app.models.pix_invoice import PixInvoice
@@ -16,6 +19,7 @@ from fastapi.responses import FileResponse
 # -----------------------------------------------------------------------------
 # -----------------------------------------------------------------------------
 app = FastAPI(title="DilsPay", version="0.1.0")
+app.include_router(auth_router.router)
 
 
 

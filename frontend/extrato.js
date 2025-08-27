@@ -1917,3 +1917,57 @@ document.addEventListener("DOMContentLoaded", function(){
     host.appendChild(wrap);
   }
 });
+
+// === persistência de estado extrato ===
+function persistStateExtrato(){
+  try {
+    localStorage.setItem("extrato_state", JSON.stringify({
+      wallet: document.querySelector('#walletId')?.value,
+      page: document.querySelector('#page')?.value,
+      pageSize: document.querySelector('#pageSize')?.value
+    }));
+  } catch(e){}
+}
+function restoreStateExtrato(){
+  try {
+    const s = JSON.parse(localStorage.getItem("extrato_state")||"{}");
+    if(s.wallet) document.querySelector('#walletId').value = s.wallet;
+    if(s.page) document.querySelector('#page').value = s.page;
+    if(s.pageSize) document.querySelector('#pageSize').value = s.pageSize;
+  } catch(e){}
+}
+document.addEventListener("DOMContentLoaded", restoreStateExtrato);
+document.addEventListener("click", ev=>{
+  if(ev.target && ev.target.matches("button, #carregar, #btnCsvPagina, #btnCsvTudo"))
+    setTimeout(persistStateExtrato,200);
+});
+
+// === copiar link do extrato (wallet/page/page_size atuais) ===
+function copyExtratoLink(){
+  try{
+    const base = location.origin;
+    const w = (document.querySelector('#walletId')?.value
+            || document.querySelector('[name=wallet_id]')?.value
+            || document.querySelector('input[type=number]')?.value || '1').trim() || '1';
+    const p = (document.querySelector('#page')?.value
+            || document.querySelector('[name=page]')?.value || '1').trim() || '1';
+    const s = (document.querySelector('#pageSize')?.value
+            || document.querySelector('[name=page_size]')?.value || '10').trim() || '10';
+    const url = `${base}/api/v1/extrato?wallet_id=${encodeURIComponent(w)}&page=${encodeURIComponent(p)}&page_size=${encodeURIComponent(s)}`;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(url).then(()=> showBanner?.("Link copiado!", "success")).catch(()=> { window.prompt("Copie o link:", url); });
+    } else {
+      window.prompt("Copie o link:", url);
+    }
+  } catch(e){
+    console.error("copyExtratoLink failed:", e);
+    window.prompt("Copie o link:", location.href);
+  }
+}
+document.addEventListener("DOMContentLoaded", ()=>{
+  const b = document.getElementById("btnCopyLink");
+  if (b && !b.dataset.boundCopy){
+    b.addEventListener("click", ev => { ev.preventDefault?.(); copyExtratoLink(); });
+    b.dataset.boundCopy = "1";
+  }
+});

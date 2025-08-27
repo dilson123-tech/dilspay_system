@@ -35,7 +35,12 @@
     <button id="btnNext">Próxima ▶</button>
   </header>
 
-  <div class="meta" id="meta"></div>
+  <div class="meta" id="meta">
+    <button id="btnCopyLink" style="padding:8px 12px; border-radius:8px; background:#64748b; color:white; margin-left:8px">
+      Copiar link do extrato
+    </button>
+
+</div>
 
   <table>
     <thead>
@@ -163,6 +168,47 @@
       document.addEventListener('DOMContentLoaded', updateCsvHrefs);
     })();
   </script>
+
+
+<script id="attachCopyLinkBtn">
+  (function(){
+    function ensureCopyFn(){
+      if (typeof window.copyExtratoLink === "function") return;
+      window.copyExtratoLink = function(){
+        try{
+          const base = location.origin;
+          const get = sel => (document.querySelector(sel)||{}).value;
+          const firstNum = document.querySelector('input[type=number]');
+          const w = (get('#walletId') || get('[name=wallet_id]') || get('[name=walletId]') || (firstNum&&firstNum.value) || '1').trim() || '1';
+          const p = (get('#page') || get('[name=page]') || '1').trim() || '1';
+          const s = (get('#pageSize') || get('[name=page_size]') || '10').trim() || '10';
+          const url = `${base}/api/v1/extrato?wallet_id=${encodeURIComponent(w)}&page=${encodeURIComponent(p)}&page_size=${encodeURIComponent(s)}`;
+          (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject())
+            .then(()=> window.showBanner && showBanner("Link copiado!", "success"))
+            .catch(()=> window.prompt("Copie o link:", url));
+        }catch(e){ console.error("copyExtratoLink failed:", e); }
+      };
+    }
+    function attach(){
+      ensureCopyFn();
+      const host = document.querySelector('#csvQuickLinks') || document.body;
+      let b = document.getElementById('btnCopyLink');
+      if (!b){
+        b = document.createElement('button');
+        b.id = 'btnCopyLink';
+        b.textContent = 'Copiar link do extrato';
+        b.style.cssText = 'padding:8px 12px;border-radius:8px;background:#64748b;color:#fff;margin-left:8px';
+      }
+      if (!b.dataset.boundCopy){
+        b.addEventListener('click', function(ev){ ev.preventDefault?.(); window.copyExtratoLink(); });
+        b.dataset.boundCopy = "1";
+      }
+      // garante que está no container certo (move se necessário)
+      if (host && b.parentNode !== host) host.appendChild(b);
+    }
+    document.addEventListener('DOMContentLoaded', attach);
+  })();
+</script>
 
 </body>
 </html>
