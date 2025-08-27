@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
+from fastapi.responses import JSONResponse
 
 # Tenta achar o modelo de lançamentos
 Model = None
@@ -169,7 +170,6 @@ def listar_extrato(
                 getattr(t, fname_desc, ""),
             ])
         out.seek(0)
-        from fastapi.responses import JSONResponse, StreamingResponse
         CSV_RESP = StreamingResponse(
             out,
             media_type="text/csv",

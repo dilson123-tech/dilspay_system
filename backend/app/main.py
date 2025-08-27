@@ -104,6 +104,7 @@ except Exception as e:
 
 # -----------------------------------------------------------------------------
 # Static fallback: entrega arquivos do frontend (exceto /api/*)
+app.mount('/static', StaticFiles(directory=str(FRONT_DIR)), name='static')
 # -----------------------------------------------------------------------------
 @app.get("/{path:path}", include_in_schema=False)
 async def serve_front_file(path: str):
@@ -135,7 +136,6 @@ async def _headers_passthrough(request, call_next):
     response = await call_next(request)
     return response
 # --- Static + index route ---
-app.mount("/static", StaticFiles(directory=str(FRONT_DIR)), name="static")
 
 @app.get("/")
 def _index():
