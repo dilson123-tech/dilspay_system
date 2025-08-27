@@ -61,7 +61,7 @@ def diag(db: Session = Depends(get_db)):
     if Model is None:
         return {"model": None, "import_errors": _errs}
     cols = getattr(Model, "__table__", None)
-    colnames = list(cols.columns.keys()) if cols else []
+    colnames = list(cols.columns.keys()) if cols is not None else []
     return {
         "model": f"{Model.__module__}.{Model.__name__}",
         "columns": colnames,
